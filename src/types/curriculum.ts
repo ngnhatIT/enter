@@ -6,6 +6,8 @@ export type QuestionType =
   | 'multiple-choice'
   | 'listen-choose'
   | 'fill-blank'
+  | 'type-word'
+  | 'find-error'
   | 'order-words'
   | 'match-pairs';
 
@@ -62,9 +64,42 @@ export interface MatchPairsQuestion extends BaseQuestion {
   pairs: MatchPairItem[];
 }
 
+export interface TypeWordQuestion extends BaseQuestion {
+  type: 'type-word';
+  maskedWord?: string;
+  sentenceParts?: [string, string];
+  correctWord: string;
+  meaningVi?: string;
+}
+
+export interface FindErrorSegment {
+  text: string;
+  optionId?: string;
+}
+
+export interface FindErrorQuestion extends BaseQuestion {
+  type: 'find-error';
+  segments: FindErrorSegment[];
+  options: QuestionOption[];
+  correctOptionId: string;
+  correction: string;
+}
+
+export type IoeSkillCategory =
+  | 'all'
+  | 'type-word'
+  | 'find-error'
+  | 'odd-one-out'
+  | 'true-false'
+  | 'pronunciation'
+  | 'order-words'
+  | 'reading';
+
 export type Question =
   | MultipleChoiceQuestion
   | FillBlankQuestion
+  | TypeWordQuestion
+  | FindErrorQuestion
   | OrderWordsQuestion
   | MatchPairsQuestion;
 

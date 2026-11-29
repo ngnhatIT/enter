@@ -31,8 +31,8 @@ export function Header({
   const showModeToggle = activeView !== 'exercise' && activeView !== 'exam';
 
   return (
-    <header className="border-b-2 border-amber-200 bg-white">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-3 py-2.5 sm:px-6">
+    <header className="border-b-2 border-slate-200 bg-white">
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-2 sm:px-6">
         <button
           type="button"
           onClick={onOpenHome}
@@ -44,19 +44,19 @@ export function Header({
           >
             🦉
           </span>
-          <div>
-            <span className="block text-base font-extrabold tracking-tight text-amber-700 sm:text-lg">
+          <div className="hidden min-[460px]:block">
+            <span className="block whitespace-nowrap font-['Baloo_2'] text-lg font-extrabold leading-tight text-[#2f5bea]">
               Bé Học Tiếng Anh
             </span>
-            <span className="block text-[11px] font-bold text-slate-500">
+            <span className="hidden text-[11px] font-bold text-slate-500 sm:block">
               Tiểu học Lớp 1 – Lớp 5
             </span>
           </div>
         </button>
 
-        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2">
           <div
-            className="inline-flex min-h-[38px] items-center gap-1 rounded-full border-2 border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-extrabold text-amber-700 sm:text-sm"
+            className="inline-flex min-h-[44px] items-center gap-1 rounded-full border-2 border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-extrabold text-amber-700 sm:text-sm"
             aria-label={`Tổng số sao: ${stars}`}
           >
             <Star className="h-4 w-4 fill-amber-400 text-amber-500" aria-hidden="true" />
@@ -64,16 +64,16 @@ export function Header({
           </div>
 
           <div
-            className="inline-flex min-h-[38px] items-center gap-1 rounded-full border-2 border-orange-200 bg-orange-50 px-2.5 py-1 text-xs font-extrabold text-orange-700 sm:text-sm"
+            className="inline-flex min-h-[44px] items-center gap-1 rounded-full border-2 border-orange-200 bg-orange-50 px-2.5 py-1 text-xs font-extrabold text-orange-700 sm:text-sm"
             aria-label={`Chuỗi ngày học: ${streakDays} ngày`}
           >
             <Flame className="h-4 w-4 fill-orange-400 text-orange-500" aria-hidden="true" />
-            <span>{streakDays} ngày</span>
+            <span>{streakDays}<span className="hidden sm:inline"> ngày</span></span>
           </div>
 
           {showModeToggle && (
             <div
-              className="inline-flex rounded-2xl border-2 border-slate-200 bg-slate-100 p-0.5"
+              className="hidden rounded-2xl border-2 border-slate-200 bg-slate-100 p-0.5 sm:inline-flex"
               role="group"
               aria-label="Chế độ phản hồi"
             >
@@ -109,14 +109,14 @@ export function Header({
           <button
             type="button"
             onClick={onOpenMistakes}
-            className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-2xl border-2 px-3 py-1.5 text-xs font-extrabold transition active:scale-95 cursor-pointer sm:text-sm ${
+            className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-2xl border-2 px-2.5 py-1.5 text-xs font-extrabold transition active:scale-95 cursor-pointer sm:text-sm ${
               activeView === 'mistakes'
                 ? 'border-rose-400 bg-rose-500 text-white'
                 : 'border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100'
             }`}
           >
             <BookOpenCheck className="h-4 w-4" aria-hidden="true" />
-            <span>Câu hay sai</span>
+            <span className="sr-only sm:not-sr-only">Câu hay sai</span>
             <span
               className={`rounded-full px-1.5 py-0.5 text-xs font-extrabold ${
                 activeView === 'mistakes'
@@ -131,14 +131,14 @@ export function Header({
           <button
             type="button"
             onClick={onOpenParent}
-            className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-2xl border-2 px-3 py-1.5 text-xs font-extrabold transition active:scale-95 cursor-pointer sm:text-sm ${
+            className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-2xl border-2 px-2.5 py-1.5 text-xs font-extrabold transition active:scale-95 cursor-pointer sm:text-sm ${
               activeView === 'parent'
                 ? 'border-indigo-400 bg-indigo-500 text-white'
                 : 'border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100'
             }`}
           >
             <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-            <span>Góc phụ huynh</span>
+            <span className="sr-only sm:not-sr-only">Góc phụ huynh</span>
           </button>
         </div>
       </div>

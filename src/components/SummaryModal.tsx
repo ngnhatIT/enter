@@ -7,7 +7,9 @@ import {
   Star,
   Trophy,
 } from 'lucide-react';
+import { useEffect } from 'react';
 import { calculateStars } from '../engine/storage';
+import { playCue } from '../services/sound';
 import type { Question, QuestionType } from '../types/curriculum';
 
 export interface SummaryModalProps {
@@ -30,6 +32,8 @@ const SKILL_META: Record<
   'listen-choose': { label: 'Nghe hiểu', colorClass: 'bg-sky-500' },
   'multiple-choice': { label: 'Từ vựng & Ngữ nghĩa', colorClass: 'bg-amber-500' },
   'fill-blank': { label: 'Ngữ pháp & Điền từ', colorClass: 'bg-emerald-500' },
+  'type-word': { label: 'IOE — Gõ từ / Điền chữ', colorClass: 'bg-violet-500' },
+  'find-error': { label: 'IOE — Tìm lỗi sai', colorClass: 'bg-rose-500' },
   'order-words': { label: 'Sắp xếp câu', colorClass: 'bg-indigo-500' },
   'match-pairs': { label: 'Ghép cặp từ', colorClass: 'bg-pink-500' },
 };
@@ -87,6 +91,14 @@ function getCorrectAnswerLabel(question: Question): string {
         question.choices.find((choice) => choice.id === question.correctChoiceId)
           ?.text ?? ''
       );
+    case 'type-word':
+      return question.correctWord;
+    case 'find-error': {
+      const wrongPart =
+        question.options.find((opt) => opt.id === question.correctOptionId)
+          ?.text ?? '';
+      return `${wrongPart} (${question.correction})`;
+    }
     case 'order-words':
       return question.correctSentence;
     case 'match-pairs':
@@ -115,6 +127,10 @@ export function SummaryModal({
   const percent =
     totalQuestions > 0 ? Math.round((correctCount / totalQuestions) * 100) : 0;
   const examRank = getExamRank(percent);
+
+  useEffect(() => {
+    if (starsEarned >= 2) playCue('win');
+  }, [starsEarned]);
 
   // Compute per-skill breakdown when full question list is available
   const missedSet = new Set(
@@ -146,6 +162,22 @@ export function SummaryModal({
       aria-labelledby="summary-modal-title"
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs"
     >
+      {starsEarned >= 2 && (
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+          {Array.from({ length: 28 }, (_, i) => (
+            <span
+              key={i}
+              className="confetti"
+              style={{
+                left: `${(i * 37) % 100}%`,
+                background: ['#2f5bea', '#ffd43b', '#e5484d', '#1fa971'][i % 4],
+                animationDelay: `${(i % 7) * 0.12}s`,
+                animationDuration: `${2.2 + (i % 5) * 0.35}s`,
+              }}
+            />
+          ))}
+        </div>
+      )}
       <div className="max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-3xl border-4 border-amber-200 bg-white p-6 shadow-2xl sm:p-8">
         <div className="flex flex-col items-center text-center">
           <div className="mb-3 flex h-16 w-16 items-center justify-center rounded-full bg-amber-100 text-amber-500">
@@ -179,9 +211,10 @@ export function SummaryModal({
                 <Star
                   key={starIndex}
                   data-testid={`summary-star-${starIndex}`}
-                  className={`h-10 w-10 transition-transform ${
+                  style={filled ? { animationDelay: `${starIndex * 0.25}s`, animationFillMode: 'backwards' } : undefined}
+                  className={`h-10 w-10 ${
                     filled
-                      ? 'fill-amber-400 text-amber-400 drop-shadow-xs'
+                      ? 'animate-pop-in fill-amber-400 text-amber-400 drop-shadow-xs'
                       : 'fill-slate-100 text-slate-300'
                   }`}
                   aria-hidden="true"

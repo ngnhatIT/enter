@@ -156,7 +156,7 @@ export function MistakeReview({
                     )}
                   </div>
 
-                  <div className="flex flex-col items-end gap-1.5 text-xs font-extrabold">
+                  <div className="flex flex-wrap items-start gap-1.5 text-xs font-extrabold sm:flex-col sm:items-end">
                     <span className="rounded-full bg-rose-100 px-3 py-1 text-rose-700">
                       Sai {record.wrongCount} lần
                     </span>

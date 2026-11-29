@@ -1,20 +1,25 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, BookOpen, Clock, Lightbulb, ShieldCheck, Zap } from 'lucide-react';
+import { ArrowLeft, BookOpen, Clock, Lightbulb, ShieldCheck, Volume2, VolumeX, Zap } from 'lucide-react';
 import { evaluateAttempt, type FeedbackResult } from '../engine/feedback';
 import { speakEnglish } from '../services/speech';
+import { isSoundMuted, playCue, setSoundMuted } from '../services/sound';
 import type { ExamMode, FeedbackMode, Question, QuestionType, Unit } from '../types/curriculum';
 import { FeedbackCard } from './FeedbackCard';
 import { LessonStudyModal } from './LessonStudyModal';
 import { SummaryModal } from './SummaryModal';
 import { FillBlankQuestion } from './questions/FillBlankQuestion';
+import { FindErrorQuestion } from './questions/FindErrorQuestion';
 import { MatchPairsQuestion } from './questions/MatchPairsQuestion';
 import { MultipleChoiceQuestion } from './questions/MultipleChoiceQuestion';
 import { OrderWordsQuestion } from './questions/OrderWordsQuestion';
+import { TypeWordQuestion } from './questions/TypeWordQuestion';
 
 const SKILL_BADGE_MAP: Record<QuestionType, { label: string; cls: string }> = {
   'listen-choose': { label: '🎧 Nghe hiểu', cls: 'bg-sky-100 text-sky-800' },
   'multiple-choice': { label: '📖 Từ vựng & Ngữ nghĩa', cls: 'bg-amber-100 text-amber-800' },
   'fill-blank': { label: '✏️ Ngữ pháp & Điền từ', cls: 'bg-emerald-100 text-emerald-800' },
+  'type-word': { label: '⌨️ IOE — Gõ từ / Điền chữ', cls: 'bg-violet-100 text-violet-800' },
+  'find-error': { label: '🔍 IOE — Tìm lỗi sai', cls: 'bg-rose-100 text-rose-800' },
   'order-words': { label: '🧩 Sắp xếp câu', cls: 'bg-indigo-100 text-indigo-800' },
   'match-pairs': { label: '🔗 Ghép cặp từ', cls: 'bg-pink-100 text-pink-800' },
 };
@@ -102,6 +107,8 @@ export function ExerciseRunner({
   const [isCompleted, setIsCompleted] = useState(false);
   const [elapsedSeconds, setElapsedSeconds] = useState(initialElapsedSeconds);
   const [showStudyModal, setShowStudyModal] = useState(false);
+  const [combo, setCombo] = useState(0);
+  const [muted, setMuted] = useState(isSoundMuted);
   const feedbackRef = useRef<HTMLDivElement | null>(null);
 
   const effectiveFeedbackMode: FeedbackMode =
@@ -191,6 +198,8 @@ export function ExerciseRunner({
     setFeedbackResult(result);
 
     if (result.status === 'hint') {
+      setCombo(0);
+      playCue('wrong');
       speakEnglish(currentQuestion.audioText, 0.85);
       setLastWrongAnswer(answer);
       setTriedWrongValues((prev) =>
@@ -200,6 +209,8 @@ export function ExerciseRunner({
     }
 
     if (result.status === 'explained') {
+      setCombo(0);
+      playCue('wrong');
       setLastWrongAnswer(answer);
       setTriedWrongValues((prev) =>
         prev.includes(answer) ? prev : [...prev, answer],
@@ -209,6 +220,8 @@ export function ExerciseRunner({
     }
 
     setSelectedCorrectValue(answer);
+    playCue('correct');
+    if (!hadExplained && attemptNumber === 0) setCombo((c) => c + 1);
     const nextCorrectCount = !hadExplained ? correctCount + 1 : correctCount;
     if (!hadExplained) {
       setCorrectCount(nextCorrectCount);
@@ -234,6 +247,7 @@ export function ExerciseRunner({
     );
 
     setFeedbackResult(result);
+    setCombo(0);
     recordExplainedMistake(currentQuestion.id, lastWrongAnswer);
   };
 
@@ -265,6 +279,7 @@ export function ExerciseRunner({
     setCorrectCount(0);
     setMissedQuestionIds([]);
     setIsCompleted(false);
+    setCombo(0);
     resetQuestionState();
   };
 
@@ -290,6 +305,28 @@ export function ExerciseRunner({
       case 'fill-blank':
         return (
           <FillBlankQuestion
+            key={questionKey}
+            question={currentQuestion}
+            onSubmitAnswer={handleSubmitAnswer}
+            disabled={isQuestionDisabled}
+            triedWrongValues={triedWrongValues}
+            selectedCorrectValue={selectedCorrectValue}
+          />
+        );
+      case 'type-word':
+        return (
+          <TypeWordQuestion
+            key={questionKey}
+            question={currentQuestion}
+            onSubmitAnswer={handleSubmitAnswer}
+            disabled={isQuestionDisabled}
+            triedWrongValues={triedWrongValues}
+            selectedCorrectValue={selectedCorrectValue}
+          />
+        );
+      case 'find-error':
+        return (
+          <FindErrorQuestion
             key={questionKey}
             question={currentQuestion}
             onSubmitAnswer={handleSubmitAnswer}
@@ -327,38 +364,62 @@ export function ExerciseRunner({
   return (
     <div className="mx-auto max-w-3xl space-y-3">
       {/* Header */}
-      <div className="rounded-3xl border-2 border-amber-200 bg-white p-3.5 shadow-sm sm:p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="sheet rounded-3xl border-y-2 border-r-2 border-slate-200 p-3 shadow-sm sm:p-4">
+        <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={onExit}
-            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-2xl border-2 border-slate-200 bg-white px-3.5 py-1.5 text-sm font-extrabold text-slate-700 transition hover:bg-slate-50 active:scale-95 cursor-pointer"
+            className="chunky inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-2xl border-2 border-slate-200 bg-white px-3 py-1.5 text-sm font-extrabold text-slate-700 hover:bg-slate-50 cursor-pointer"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            <span>{exitLabel}</span>
+            <span className={isExam ? '' : 'sr-only sm:not-sr-only'}>{exitLabel}</span>
           </button>
 
-          <h1 className="text-base font-extrabold text-slate-800 sm:text-lg">
+          <h1
+            className={`min-w-0 flex-1 truncate text-base font-extrabold text-slate-800 sm:text-lg ${
+              isExam ? 'max-sm:sr-only' : ''
+            }`}
+          >
             {title}
           </h1>
 
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5">
             {isExam && (
               <span className="inline-flex items-center gap-1 rounded-full bg-indigo-100 px-3 py-1 text-xs font-extrabold text-indigo-800 sm:text-sm">
                 <Clock className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{formatClock(elapsedSeconds)}</span>
               </span>
             )}
+            {combo >= 2 && (
+              <span
+                key={combo}
+                className="animate-pop-in rounded-full bg-orange-100 px-2.5 py-1 text-xs font-extrabold text-orange-700 sm:text-sm"
+              >
+                🔥 {combo}
+              </span>
+            )}
             <span className="rounded-full bg-sky-100 px-3 py-1 text-xs font-extrabold text-sky-800 sm:text-sm">
               Câu {currentIndex + 1} / {questions.length}
             </span>
+            <button
+              type="button"
+              aria-label={muted ? 'Bật âm thanh thưởng' : 'Tắt âm thanh thưởng'}
+              aria-pressed={muted}
+              onClick={() => {
+                setSoundMuted(!muted);
+                setMuted(!muted);
+              }}
+              className="inline-flex h-11 w-11 items-center justify-center rounded-2xl text-slate-500 hover:bg-slate-100 cursor-pointer"
+            >
+              {muted ? <VolumeX className="h-5 w-5" aria-hidden="true" /> : <Volume2 className="h-5 w-5" aria-hidden="true" />}
+            </button>
           </div>
         </div>
 
         {/* Progress bar */}
-        <div className="mt-2.5 h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
+        <div className="mt-2.5 h-3 w-full overflow-hidden rounded-full bg-slate-100">
           <div
-            className="h-full rounded-full bg-emerald-400 transition-all duration-300"
+            className="h-full rounded-full bg-[#2f5bea] transition-all duration-300"
             style={{ width: `${progressPercent}%` }}
           />
         </div>
@@ -372,15 +433,16 @@ export function ExerciseRunner({
             </span>
           ) : (
             <>
-              <span className="text-xs font-bold uppercase tracking-wide text-slate-500">
-                Chế độ phản hồi:
-              </span>
-              <div className="inline-flex rounded-2xl border-2 border-slate-200 bg-slate-50 p-0.5">
+              <div
+                role="group"
+                aria-label="Chế độ phản hồi"
+                className="inline-flex rounded-2xl border-2 border-slate-200 bg-slate-50 p-0.5"
+              >
                 <button
                   type="button"
                   aria-pressed={feedbackMode === 'hint-first'}
                   onClick={() => onChangeFeedbackMode('hint-first')}
-                  className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-xl px-3 py-1 text-xs font-extrabold transition cursor-pointer ${
+                  className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3 py-1 text-xs font-extrabold transition cursor-pointer ${
                     feedbackMode === 'hint-first'
                       ? 'bg-amber-400 text-amber-950 shadow-xs'
                       : 'text-slate-600 hover:text-slate-800'
@@ -393,7 +455,7 @@ export function ExerciseRunner({
                   type="button"
                   aria-pressed={feedbackMode === 'instant'}
                   onClick={() => onChangeFeedbackMode('instant')}
-                  className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-xl px-3 py-1 text-xs font-extrabold transition cursor-pointer ${
+                  className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3 py-1 text-xs font-extrabold transition cursor-pointer ${
                     feedbackMode === 'instant'
                       ? 'bg-sky-500 text-white shadow-xs'
                       : 'text-slate-600 hover:text-slate-800'
@@ -410,17 +472,17 @@ export function ExerciseRunner({
             <button
               type="button"
               onClick={() => setShowStudyModal(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-sky-200 bg-sky-50 px-3 py-1.5 text-xs font-extrabold text-sky-700 transition hover:bg-sky-100 cursor-pointer"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-sky-200 bg-sky-50 px-3 py-1.5 text-xs font-extrabold text-sky-700 transition hover:bg-sky-100 cursor-pointer"
             >
               <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Sổ tay bài học</span>
+              <span>Sổ tay<span className="hidden sm:inline"> bài học</span></span>
             </button>
           )}
         </div>
       </div>
 
       {/* Question Card */}
-      <div className="rounded-3xl border-2 border-sky-100 bg-white p-4 shadow-sm sm:p-5">
+      <div className="sheet rounded-3xl border-y-2 border-r-2 border-slate-200 p-4 shadow-sm sm:p-5">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <span
             className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-extrabold ${

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   generateExamQuestions,
+  generateIoePracticeQuestions,
   generateUnitPracticeQuestions,
 } from './engine/generator';
 import { recordMasteryAttempt, recordMistake } from './engine/mistakes';
@@ -17,6 +18,7 @@ import type {
   ExamMode,
   FeedbackMode,
   GradeLevel,
+  IoeSkillCategory,
   Question,
   Unit,
   UserProgress,
@@ -28,11 +30,20 @@ import { LessonStudyModal } from './components/LessonStudyModal';
 import { MistakeReview } from './components/MistakeReview';
 import { ParentDashboard } from './components/ParentDashboard';
 
+const GRADE_KEY = 'bhta.selectedGrade';
+
 type AppView = 'home' | 'exercise' | 'exam' | 'mistakes' | 'parent';
 
 export function App() {
   const [progress, setProgress] = useState<UserProgress>(() => loadProgress());
-  const [selectedGrade, setSelectedGrade] = useState<GradeLevel>(1);
+  const [selectedGrade, setSelectedGrade] = useState<GradeLevel>(() => {
+    try {
+      const saved = Number(localStorage.getItem(GRADE_KEY));
+      return saved >= 1 && saved <= 5 ? (saved as GradeLevel) : 1;
+    } catch {
+      return 1;
+    }
+  });
   const [activeView, setActiveView] = useState<AppView>('home');
   const [activeUnit, setActiveUnit] = useState<Unit | null>(null);
   const [studyingUnit, setStudyingUnit] = useState<Unit | null>(null);
@@ -66,6 +77,40 @@ export function App() {
     const exam: ActiveExamSession = {
       grade,
       title: `Thi Tổng Hợp Lớp ${grade} (${count} câu)`,
+      mode,
+      questions,
+      currentIndex: 0,
+      correctCount: 0,
+      missedQuestionIds: [],
+      elapsedSeconds: 0,
+      updatedAt: new Date().toISOString(),
+    };
+    setProgress((prev) => saveActiveExam(prev, exam));
+    setActiveUnit(null);
+    setRunningExam(exam);
+    setActiveView('exam');
+  };
+
+  const handleStartIoePractice = (
+    grade: GradeLevel,
+    category: IoeSkillCategory,
+    count: number,
+    mode: ExamMode = 'practice',
+  ) => {
+    const categoryTitles: Record<IoeSkillCategory, string> = {
+      all: 'Thi Thử IOE Tổng Hợp',
+      'type-word': 'IOE: Gõ từ & Điền chữ cái',
+      'find-error': 'IOE: Tìm lỗi sai',
+      'odd-one-out': 'IOE: Tìm từ khác loại',
+      'true-false': 'IOE: Nhìn hình Đúng/Sai',
+      pronunciation: 'IOE: Phát âm khác',
+      reading: 'IOE: Đọc hiểu ngắn',
+      'order-words': 'IOE: Sắp xếp câu',
+    };
+    const questions = generateIoePracticeQuestions(grade, category, count);
+    const exam: ActiveExamSession = {
+      grade,
+      title: `${categoryTitles[category]} — Lớp ${grade} (${count} câu)`,
       mode,
       questions,
       currentIndex: 0,
@@ -115,18 +160,20 @@ export function App() {
   };
 
   return (
-    <div className="min-h-screen bg-amber-50/60 text-slate-800">
-      <Header
-        stars={progress.stars}
-        streakDays={progress.streakDays}
-        feedbackMode={progress.feedbackMode}
-        mistakeCount={Object.keys(progress.mistakes).length}
-        activeView={activeView}
-        onChangeFeedbackMode={handleChangeFeedbackMode}
-        onOpenHome={handleOpenHome}
-        onOpenMistakes={handleOpenMistakes}
-        onOpenParent={handleOpenParent}
-      />
+    <div className="min-h-screen text-slate-800">
+      {activeView !== 'exercise' && activeView !== 'exam' && (
+        <Header
+          stars={progress.stars}
+          streakDays={progress.streakDays}
+          feedbackMode={progress.feedbackMode}
+          mistakeCount={Object.keys(progress.mistakes).length}
+          activeView={activeView}
+          onChangeFeedbackMode={handleChangeFeedbackMode}
+          onOpenHome={handleOpenHome}
+          onOpenMistakes={handleOpenMistakes}
+          onOpenParent={handleOpenParent}
+        />
+      )}
 
       <main className="px-4 py-6 sm:px-6 sm:py-8">
         {activeView === 'home' && (
@@ -134,10 +181,18 @@ export function App() {
             selectedGrade={selectedGrade}
             unitProgress={progress.unitProgress}
             activeExam={progress.activeExams?.[selectedGrade]}
-            onSelectGrade={setSelectedGrade}
+            onSelectGrade={(grade) => {
+              setSelectedGrade(grade);
+              try {
+                localStorage.setItem(GRADE_KEY, String(grade));
+              } catch {
+                /* storage blocked: grade just won't persist */
+              }
+            }}
             onStartUnit={handleStartUnit}
             onStudyUnit={(unit) => setStudyingUnit(unit)}
             onStartExam={handleStartExam}
+            onStartIoePractice={handleStartIoePractice}
             onResumeExam={handleResumeExam}
             onDiscardExam={handleDiscardExam}
           />

@@ -25,7 +25,8 @@ function resolveWrongAnswerDisplay(
 ): { text: string; wrongReason?: string } {
   switch (question.type) {
     case 'multiple-choice':
-    case 'listen-choose': {
+    case 'listen-choose':
+    case 'find-error': {
       const matched = question.options.find((opt) => opt.id === lastWrongAnswer);
       if (matched) {
         return { text: matched.text, wrongReason: matched.wrongReason };
@@ -41,6 +42,7 @@ function resolveWrongAnswerDisplay(
       }
       return { text: lastWrongAnswer };
     }
+    case 'type-word':
     case 'order-words':
     case 'match-pairs':
       return { text: lastWrongAnswer };

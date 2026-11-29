@@ -1,14 +1,25 @@
 import type {
   FillBlankQuestion,
+  FindErrorQuestion,
+  FindErrorSegment,
   GradeLevel,
+  IoeSkillCategory,
   MatchPairsQuestion,
   MultipleChoiceQuestion,
   OrderWordsQuestion,
   Question,
   QuestionOption,
+  TypeWordQuestion,
   Unit,
 } from '../types/curriculum';
 import { getUnitsByGrade, QUESTIONS } from '../data/index';
+import {
+  IOE_CLOZE_BANK,
+  IOE_FIND_ERROR_BANK,
+  IOE_PRONUNCIATION_BANK,
+  IOE_READING_BANK,
+  IOE_VOCAB_LIBRARY,
+} from '../data/ioeBank';
 import { getLessonGuideByUnit, LESSON_GUIDES } from '../data/lessonGuides';
 import {
   ADJ_COMPARISONS,
@@ -1208,10 +1219,585 @@ function genUnitGuideQuestion(
   };
 }
 
+// ---------- IOE Question Generators ----------
+
+function maskWordForIoe(word: string, grade: GradeLevel, rng: () => number): string {
+  const chars = word.split('');
+  if (chars.length <= 2) return chars.join(' ');
+  const targetBlanks = grade <= 2 ? 1 : Math.min(3, Math.max(1, Math.floor(chars.length / 3)));
+  const candidateIndices = chars
+    .map((_, idx) => idx)
+    .filter((idx) => idx > 0 && idx < chars.length - 1);
+  const picked = shuffleWithRng(
+    candidateIndices.length > 0 ? candidateIndices : [1],
+    rng,
+  ).slice(0, targetBlanks);
+  const blankSet = new Set(picked);
+  return chars.map((ch, idx) => (blankSet.has(idx) ? '_' : ch)).join(' ');
+}
+
+function genIoeTypeWordQuestion(
+  id: string,
+  grade: GradeLevel,
+  rng: () => number,
+  variant: number,
+): { q: TypeWordQuestion; key: string } {
+  const unitId = `g${grade}-u1`;
+  const clozePool = IOE_CLOZE_BANK.filter(
+    (item) => grade >= item.minGrade && grade <= item.maxGrade,
+  );
+
+  // Grade 5 extra typing: Past simple verbs & Comparatives
+  if (grade === 5 && variant % 5 === 2) {
+    const pv = pickRandom(PAST_VERBS, rng);
+    return {
+      key: `ioe-past-type-${pv.base}`,
+      q: {
+        id,
+        grade,
+        unitId,
+        type: 'type-word',
+        promptVi: `Dạng IOE — Gõ dạng Quá khứ đơn của động từ "${pv.base}" (${pv.vi}):`,
+        sentenceParts: ['Yesterday, I ', ` ${pv.exampleObj}.`],
+        correctWord: pv.past,
+        meaningVi: `Hôm qua tôi đã ${pv.vi} ${pv.exampleObjVi}.`,
+        audioText: `Yesterday, I ${pv.past} ${pv.exampleObj}.`,
+        hint: pv.regular
+          ? `Động từ có quy tắc: thêm "-ed" vào "${pv.base}".`
+          : `Động từ bất quy tắc của "${pv.base}", bắt đầu bằng "${pv.past[0]}".`,
+        explanation: `Quá khứ đơn của "${pv.base}" là "${pv.past}".`,
+        memoryTip: 'Thấy "Yesterday" -> chia Quá khứ đơn!',
+      },
+    };
+  }
+
+  if (grade === 5 && variant % 5 === 4) {
+    const adj = pickRandom(
+      ADJ_COMPARISONS.filter((a) => !a.longAdj),
+      rng,
+    );
+    return {
+      key: `ioe-comp-type-${adj.base}`,
+      q: {
+        id,
+        grade,
+        unitId,
+        type: 'type-word',
+        promptVi: `Dạng IOE — Gõ dạng so sánh hơn của tính từ "${adj.base}" (${adj.vi}):`,
+        sentenceParts: ['This one is ', ' than that one.'],
+        correctWord: adj.comp,
+        meaningVi: `Cái này ${adj.vi} hơn cái kia.`,
+        audioText: `This one is ${adj.comp} than that one.`,
+        hint: `Tính từ ngắn "${adj.base}" thêm "-er" (nhớ gấp đôi phụ âm cuối nếu cần).`,
+        explanation: `So sánh hơn của "${adj.base}" là "${adj.comp}".`,
+        memoryTip: 'Tính từ ngắn: adj + -er + than.',
+      },
+    };
+  }
+
+  // Alternate between sentence cloze typing and masked-letter word spelling
+  if (variant % 2 === 1 && clozePool.length > 0) {
+    const item = pickRandom(clozePool, rng);
+    return {
+      key: `ioe-cloze-${item.before}-${item.answer}`,
+      q: {
+        id,
+        grade,
+        unitId,
+        type: 'type-word',
+        promptVi: 'Dạng IOE — Gõ từ còn thiếu vào chỗ trống:',
+        promptEn: item.meaningVi,
+        sentenceParts: [item.before, item.after],
+        correctWord: item.answer,
+        meaningVi: item.meaningVi,
+        audioText: `${item.before} ${item.answer} ${item.after}`.trim(),
+        hint: item.hint,
+        explanation: item.explanationVi,
+        memoryTip: item.memoryTip,
+      },
+    };
+  }
+
+  const ioeTopicWords = IOE_VOCAB_LIBRARY.filter((w) => grade >= w.minGrade).map(
+    (w) => ({ en: w.en, vi: w.vi, emoji: w.emoji }),
+  );
+  const wordPool =
+    grade >= 4 && variant % 4 === 0
+      ? MONTHS_BANK.map((m) => ({ en: m.en, vi: m.vi, emoji: '📅' }))
+      : grade <= 2 && variant % 6 === 0
+        ? COLORS_BANK.map((c) => ({ en: c.en, vi: c.vi, emoji: c.emoji }))
+        : grade <= 3 && variant % 6 === 2
+          ? NUMBERS_BANK.filter((n) => n.num >= 1 && n.num <= 20).map((n) => ({
+              en: n.en,
+              vi: `số ${n.num}`,
+              emoji: '🔢',
+            }))
+          : ioeTopicWords.length > 0 && variant % 3 === 0
+            ? ioeTopicWords
+            : VOCAB_BANK.map((v) => ({ en: v.en, vi: v.vi, emoji: v.emoji }));
+
+  const chosen = pickRandom(wordPool, rng);
+  const masked = maskWordForIoe(chosen.en, grade, rng);
+  return {
+    key: `ioe-spell-${chosen.en}-${masked}`,
+    q: {
+      id,
+      grade,
+      unitId,
+      type: 'type-word',
+      promptVi: 'Dạng IOE — Điền chữ cái còn thiếu và gõ từ hoàn chỉnh:',
+      visual: chosen.emoji,
+      maskedWord: masked,
+      correctWord: chosen.en,
+      meaningVi: chosen.vi,
+      audioText: chosen.en,
+      hint: `Từ gồm ${chosen.en.length} chữ cái, bắt đầu bằng "${chosen.en[0]}", nghĩa là "${chosen.vi}".`,
+      explanation: `Từ đúng là "${chosen.en}" (${chosen.vi}).`,
+      memoryTip: `Hãy đọc to "${chosen.en}" 3 lần để nhớ mặt chữ nhé!`,
+    },
+  };
+}
+
+function buildFindErrorFromTemplate(
+  id: string,
+  grade: GradeLevel,
+  template: string,
+  errorKey: 'a' | 'b' | 'c' | 'd',
+  correction: string,
+  explanationVi: string,
+  memoryTip: string,
+): { q: FindErrorQuestion; key: string } {
+  const segments: FindErrorSegment[] = [];
+  const options: QuestionOption[] = [];
+  const regex = /\{([abcd]):([^}]+)\}/g;
+  let lastIdx = 0;
+  let match: RegExpExecArray | null;
+
+  while ((match = regex.exec(template)) !== null) {
+    if (match.index > lastIdx) {
+      segments.push({ text: template.slice(lastIdx, match.index) });
+    }
+    const optionId = match[1];
+    const wordText = match[2];
+    segments.push({ text: wordText, optionId });
+    options.push({
+      id: optionId,
+      text: wordText,
+      wrongReason:
+        optionId === errorKey
+          ? undefined
+          : `"${wordText}" đã dùng đúng ngữ pháp trong câu này.`,
+    });
+    lastIdx = regex.lastIndex;
+  }
+  if (lastIdx < template.length) {
+    segments.push({ text: template.slice(lastIdx) });
+  }
+
+  const plainSentence = template.replace(/\{[abcd]:([^}]+)\}/g, '$1');
+
+  return {
+    key: `ioe-err-${template}`,
+    q: {
+      id,
+      grade,
+      unitId: `g${grade}-u1`,
+      type: 'find-error',
+      promptVi: 'Dạng IOE — Tìm phần gạch chân bị SAI trong câu sau:',
+      segments,
+      options,
+      correctOptionId: errorKey,
+      correction,
+      audioText: plainSentence,
+      hint: `Hãy kiểm tra kỹ phần (${errorKey.toUpperCase()}) hoặc xem lại thì và số ít/nhiều nhé!`,
+      explanation: `${explanationVi} (Sửa: ${correction})`,
+      memoryTip,
+    },
+  };
+}
+
+function genIoeFindErrorQuestion(
+  id: string,
+  grade: GradeLevel,
+  rng: () => number,
+): { q: FindErrorQuestion; key: string } {
+  // 45% procedural error sentences from vocab/numbers/hobbies so pool is huge
+  if (rng() < 0.45) {
+    const mode = Math.floor(rng() * 3);
+    if (mode === 0) {
+      const v = pickRandom(VOCAB_BANK, rng);
+      const wrongArt = v.article === 'a' ? 'an' : 'a';
+      return buildFindErrorFromTemplate(
+        id,
+        grade,
+        `I {a:have} {b:${wrongArt}} {c:${v.en}} {d:here}.`,
+        'b',
+        `${wrongArt} -> ${v.article}`,
+        `Danh từ "${v.en}" dùng mạo từ "${v.article}", không dùng "${wrongArt}".`,
+        'U-E-O-A-I đi với "an", còn lại đi với "a".',
+      );
+    }
+    if (mode === 1) {
+      const n = pickRandom(
+        NUMBERS_BANK.filter((x) => x.num >= 2 && x.num <= 10),
+        rng,
+      );
+      const v = pickRandom(VOCAB_BANK, rng);
+      return buildFindErrorFromTemplate(
+        id,
+        grade,
+        `{a:There} {b:is} {c:${n.en}} {d:${v.plural}} on the table.`,
+        'b',
+        'is -> are',
+        `"${n.en} ${v.plural}" (${n.num} ${v.vi}) là số nhiều nên dùng "There are".`,
+        'There is (1 vật) | There are (2 vật trở lên).',
+      );
+    }
+    if (grade >= 4) {
+      const h = pickRandom(HOBBY_VERBS, rng);
+      const subj = pickRandom(
+        SUBJECT_PRONOUNS.filter((s) => s.en === 'I' || s.en === 'They' || s.en === 'We'),
+        rng,
+      );
+      return buildFindErrorFromTemplate(
+        id,
+        grade,
+        `{a:${subj.en}} {b:like} {c:${h.base}} in {d:free} time.`,
+        'c',
+        `${h.base} -> ${h.ing}`,
+        `Sau "like" khi nói về sở thích ta dùng V-ing: "${h.ing}".`,
+        'like + V-ing (thích làm gì).',
+      );
+    }
+  }
+
+  const pool = IOE_FIND_ERROR_BANK.filter(
+    (item) => grade >= item.minGrade && grade <= item.maxGrade,
+  );
+  const item = pickRandom(pool.length > 0 ? pool : IOE_FIND_ERROR_BANK, rng);
+
+  return buildFindErrorFromTemplate(
+    id,
+    grade,
+    item.template,
+    item.errorKey,
+    item.correction,
+    item.explanationVi,
+    item.memoryTip,
+  );
+}
+
+const CATEGORY_LABELS_VI: Record<string, string> = {
+  animal: 'động vật',
+  school: 'đồ dùng học tập',
+  food: 'đồ ăn/uống',
+  fruit: 'trái cây',
+  body: 'bộ phận cơ thể',
+  toy: 'đồ chơi',
+  nature: 'thiên nhiên',
+  family: 'gia đình',
+  job: 'nghề nghiệp',
+  subject: 'môn học',
+  transport: 'phương tiện giao thông',
+  weather: 'thời tiết',
+  season: 'các mùa',
+  country: 'quốc gia',
+  health: 'bệnh/sức khỏe',
+  day: 'thứ trong tuần',
+};
+
+function genIoeOddOneOutQuestion(
+  id: string,
+  grade: GradeLevel,
+  rng: () => number,
+): { q: MultipleChoiceQuestion; key: string } {
+  const combinedPool = [
+    ...VOCAB_BANK.map((v) => ({
+      en: v.en,
+      vi: v.vi,
+      emoji: v.emoji,
+      category: v.category as string,
+    })),
+    ...IOE_VOCAB_LIBRARY.filter((w) => grade >= w.minGrade).map((w) => ({
+      en: w.en,
+      vi: w.vi,
+      emoji: w.emoji,
+      category: w.topic as string,
+    })),
+  ];
+
+  const availableCategories = Object.keys(CATEGORY_LABELS_VI).filter(
+    (cat) => combinedPool.filter((v) => v.category === cat).length >= 3,
+  );
+  const mainCat = pickRandom(availableCategories, rng);
+  const mainPool = combinedPool.filter((v) => v.category === mainCat);
+  const otherPool = combinedPool.filter((v) => v.category !== mainCat);
+
+  const sameThree = shuffleWithRng(mainPool, rng).slice(0, 3);
+  const oddOne = pickRandom(otherPool, rng);
+
+  const { options, correctOptionId } = buildOptions(
+    { text: oddOne.en, visual: oddOne.emoji },
+    sameThree.map((item) => ({
+      text: item.en,
+      visual: item.emoji,
+      wrongReason: `"${item.en}" (${item.vi}) thuộc nhóm ${CATEGORY_LABELS_VI[mainCat]}.`,
+    })),
+    rng,
+  );
+
+  return {
+    key: `ioe-odd-${mainCat}-${oddOne.en}-${sameThree.map((x) => x.en).sort().join('-')}`,
+    q: {
+      id,
+      grade,
+      unitId: `g${grade}-u1`,
+      type: 'multiple-choice',
+      promptVi: 'Dạng IOE — Chọn từ KHÁC LOẠI với các từ còn lại (Odd One Out):',
+      audioText: options.map((o) => o.text).join(', '),
+      options,
+      correctOptionId,
+      hint: `3 từ thuộc cùng nhóm "${CATEGORY_LABELS_VI[mainCat]}", tìm 1 từ không thuộc nhóm này.`,
+      explanation: `"${oddOne.en}" (${oddOne.vi}) thuộc nhóm ${CATEGORY_LABELS_VI[oddOne.category]}, còn lại thuộc nhóm ${CATEGORY_LABELS_VI[mainCat]}.`,
+      memoryTip: 'Phân loại từ theo chủ đề giúp giải nhanh dạng Odd One Out trong IOE!',
+    },
+  };
+}
+
+function genIoeTrueFalseQuestion(
+  id: string,
+  grade: GradeLevel,
+  rng: () => number,
+): { q: MultipleChoiceQuestion; key: string } {
+  const shown = pickRandom(VOCAB_BANK, rng);
+  const isTrue = rng() >= 0.5;
+  const statementItem = isTrue
+    ? shown
+    : pickRandom(
+        VOCAB_BANK.filter((v) => v.en !== shown.en),
+        rng,
+      );
+
+  const statement = `This is ${statementItem.article} ${statementItem.en}.`;
+  const trueOpt = { text: 'True (Đúng)', visual: '✅' };
+  const falseOpt = { text: 'False (Sai)', visual: '❌' };
+
+  const options: QuestionOption[] = [
+    {
+      id: 'a',
+      ...trueOpt,
+      wrongReason: isTrue
+        ? undefined
+        : `Hình là "${shown.en}" (${shown.vi}), không phải "${statementItem.en}".`,
+    },
+    {
+      id: 'b',
+      ...falseOpt,
+      wrongReason: !isTrue
+        ? undefined
+        : `Hình đúng là "${shown.en}" (${shown.vi}) nên câu này Đúng!`,
+    },
+  ];
+
+  return {
+    key: `ioe-tf-${shown.en}-${statementItem.en}`,
+    q: {
+      id,
+      grade,
+      unitId: `g${grade}-u1`,
+      type: 'multiple-choice',
+      promptVi: 'Dạng IOE — Nhìn hình và chọn Đúng (True) hay Sai (False):',
+      promptEn: statement,
+      visual: shown.emoji,
+      audioText: statement,
+      options,
+      correctOptionId: isTrue ? 'a' : 'b',
+      hint: `Hình vẽ là "${shown.vi}". Câu mô tả nói là "${statementItem.en}" (${statementItem.vi}).`,
+      explanation: isTrue
+        ? `Đúng! Hình vẽ là ${shown.en} (${shown.vi}).`
+        : `Sai! Hình vẽ là ${shown.en} (${shown.vi}), không phải ${statementItem.en} (${statementItem.vi}).`,
+      memoryTip: 'Nhìn kỹ hình và đối chiếu với danh từ trong câu nhé!',
+    },
+  };
+}
+
+function genIoePronunciationQuestion(
+  id: string,
+  grade: GradeLevel,
+  rng: () => number,
+): { q: MultipleChoiceQuestion; key: string } {
+  const pool = IOE_PRONUNCIATION_BANK.filter(
+    (item) => grade >= item.minGrade && grade <= item.maxGrade,
+  );
+  const item = pickRandom(pool.length > 0 ? pool : IOE_PRONUNCIATION_BANK, rng);
+
+  const { options, correctOptionId } = buildOptions(
+    { text: `${item.oddWord.underlined}` },
+    item.sameWords.map((w) => ({
+      text: `${w.underlined}`,
+      wrongReason: `"${w.word}" phát âm là ${w.sound}, giống với 2 từ còn lại.`,
+    })),
+    rng,
+  );
+
+  return {
+    key: `ioe-pron-${item.oddWord.word}-${item.targetSoundDesc}`,
+    q: {
+      id,
+      grade,
+      unitId: `g${grade}-u1`,
+      type: 'multiple-choice',
+      promptVi: `Dạng IOE — Chọn từ có phần trong ngoặc [ ] phát âm KHÁC (${item.targetSoundDesc}):`,
+      audioText: options.map((o) => o.text.replace(/[[\]]/g, '')).join(', '),
+      options,
+      correctOptionId,
+      hint: `Hãy bấm nghe và chú ý âm ${item.targetSoundDesc} của từng từ.`,
+      explanation: item.explanationVi,
+      memoryTip: item.memoryTip,
+    },
+  };
+}
+
+function genIoeReadingQuestion(
+  id: string,
+  grade: GradeLevel,
+  rng: () => number,
+): { q: MultipleChoiceQuestion; key: string } {
+  const pool = IOE_READING_BANK.filter(
+    (item) => grade >= item.minGrade && grade <= item.maxGrade,
+  );
+  const item = pickRandom(pool.length > 0 ? pool : IOE_READING_BANK, rng);
+
+  const { options, correctOptionId } = buildOptions(
+    { text: item.correct },
+    item.distractors.map((d) => ({
+      text: d,
+      wrongReason: 'Không khớp với thông tin trong đoạn văn.',
+    })),
+    rng,
+  );
+
+  return {
+    key: `ioe-read-${item.questionEn}`,
+    q: {
+      id,
+      grade,
+      unitId: `g${grade}-u1`,
+      type: 'multiple-choice',
+      promptVi: `Dạng IOE Đọc hiểu — ${item.questionEn}`,
+      promptEn: item.passage,
+      audioText: `${item.passage} ${item.questionEn}`,
+      options,
+      correctOptionId,
+      hint: 'Đọc kỹ đoạn văn và tìm từ khóa trùng với câu hỏi.',
+      explanation: item.explanationVi,
+      memoryTip: item.memoryTip,
+    },
+  };
+}
+
+/**
+ * Generates an IOE-style practice or mock exam set for `grade`, either focused
+ * on a specific IOE skill category or mixing all IOE formats.
+ */
+export function generateIoePracticeQuestions(
+  grade: GradeLevel,
+  category: IoeSkillCategory = 'all',
+  count = 20,
+  seed = Date.now(),
+): Question[] {
+  const rng = createRng(seed);
+  const selected: Question[] = [];
+  const seenKeys = new Set<string>();
+
+  const gradeGenFn =
+    grade === 1
+      ? genGrade1Question
+      : grade === 2
+        ? genGrade2Question
+        : grade === 3
+          ? genGrade3Question
+          : grade === 4
+            ? genGrade4Question
+            : genGrade5Question;
+
+  let attempt = 0;
+  const maxAttempts = count * 30;
+
+  while (selected.length < count && attempt < maxAttempts) {
+    const id = `ioe-g${grade}-${category}-${seed}-${attempt}`;
+    let generated: { q: Question; key: string };
+
+    if (category === 'type-word') {
+      generated = genIoeTypeWordQuestion(id, grade, rng, attempt);
+    } else if (category === 'find-error') {
+      generated = genIoeFindErrorQuestion(id, grade, rng);
+    } else if (category === 'odd-one-out') {
+      generated = genIoeOddOneOutQuestion(id, grade, rng);
+    } else if (category === 'true-false') {
+      generated = genIoeTrueFalseQuestion(id, grade, rng);
+    } else if (category === 'pronunciation') {
+      generated = genIoePronunciationQuestion(id, grade, rng);
+    } else if (category === 'reading') {
+      generated = genIoeReadingQuestion(id, grade, rng);
+    } else if (category === 'order-words') {
+      // Pick order-words from grade generator or retry
+      const candidate = gradeGenFn(id, rng, attempt);
+      if (candidate.q.type === 'order-words') {
+        generated = candidate;
+      } else {
+        attempt += 1;
+        continue;
+      }
+    } else {
+      // 'all' — balanced mix of all IOE formats
+      const slot = attempt % 7;
+      if (slot === 0) {
+        generated = genIoeTypeWordQuestion(id, grade, rng, attempt);
+      } else if (slot === 1) {
+        generated = genIoeFindErrorQuestion(id, grade, rng);
+      } else if (slot === 2) {
+        generated = genIoeOddOneOutQuestion(id, grade, rng);
+      } else if (slot === 3) {
+        generated = genIoeTrueFalseQuestion(id, grade, rng);
+      } else if (slot === 4) {
+        generated = genIoePronunciationQuestion(id, grade, rng);
+      } else if (slot === 5) {
+        generated = genIoeReadingQuestion(id, grade, rng);
+      } else {
+        generated = gradeGenFn(id, rng, attempt);
+      }
+    }
+
+    attempt += 1;
+    if (!seenKeys.has(generated.key)) {
+      seenKeys.add(generated.key);
+      selected.push(generated.q);
+    }
+  }
+
+  // Fallback fill if curated banks for a narrow single category are smaller than count
+  let fallbackAttempt = 0;
+  while (selected.length < count && fallbackAttempt < count * 20) {
+    const id = `ioe-fb-g${grade}-${seed}-${fallbackAttempt}`;
+    const generated =
+      fallbackAttempt % 2 === 0
+        ? genIoeTypeWordQuestion(id, grade, rng, fallbackAttempt)
+        : genIoeOddOneOutQuestion(id, grade, rng);
+    fallbackAttempt += 1;
+    if (!seenKeys.has(generated.key)) {
+      seenKeys.add(generated.key);
+      selected.push(generated.q);
+    }
+  }
+
+  return shuffleWithRng(selected, rng);
+}
+
 /**
  * Generates an exam set of `count` unique questions for `grade`, starting from
  * the curated static curriculum questions and expanding from both unit guides
- * and the 15,000+ procedural pool with balanced question types.
+ * and the 15,000+ procedural pool with balanced question types (including IOE formats).
  */
 export function generateExamQuestions(
   grade: GradeLevel,
@@ -1244,9 +1830,20 @@ export function generateExamQuestions(
 
   while (selected.length < count && attempt < maxAttempts) {
     const id = `gen-g${grade}-${seed}-${attempt}`;
-    // Mix 35% unit-guide questions across all 6 units and 65% procedural pool
+    // Mix unit-guide questions, IOE formats, and procedural pool
     let generated: { q: Question; key: string } | null = null;
-    if (attempt % 3 === 0 && gradeUnits.length > 0) {
+    if (attempt % 4 === 0) {
+      const ioeSlot = Math.floor(attempt / 4) % 4;
+      if (ioeSlot === 0) {
+        generated = genIoeTypeWordQuestion(id, grade, rng, attempt);
+      } else if (ioeSlot === 1) {
+        generated = genIoeFindErrorQuestion(id, grade, rng);
+      } else if (ioeSlot === 2) {
+        generated = genIoeOddOneOutQuestion(id, grade, rng);
+      } else {
+        generated = genIoeTrueFalseQuestion(id, grade, rng);
+      }
+    } else if (attempt % 3 === 0 && gradeUnits.length > 0) {
       const targetUnit = gradeUnits[attempt % gradeUnits.length];
       generated = genUnitGuideQuestion(id, grade, targetUnit.id, rng, attempt);
     }

@@ -57,6 +57,25 @@ function inspectAnswer(question: Question, answer: string): EvaluationDetails {
         question.correctChoiceId,
         answer,
       );
+    case 'type-word': {
+      const normalizedInput = answer.trim().toLowerCase().replace(/\s+/g, ' ');
+      const normalizedTarget = question.correctWord.trim().toLowerCase();
+      return {
+        isCorrect: normalizedInput === normalizedTarget,
+        correctAnswerText: question.correctWord,
+      };
+    }
+    case 'find-error': {
+      const base = evaluateOptionBased(
+        question.options,
+        question.correctOptionId,
+        answer,
+      );
+      return {
+        ...base,
+        correctAnswerText: `${base.correctAnswerText ?? ''} (${question.correction})`,
+      };
+    }
     case 'order-words':
       return {
         isCorrect:

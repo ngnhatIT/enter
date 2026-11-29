@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { ArrowRight, Lightbulb, Sparkles } from 'lucide-react';
 import type { FeedbackResult } from '../engine/feedback';
 
@@ -75,12 +76,19 @@ export function FeedbackCard({
   onContinue,
   onRevealExplanation,
 }: FeedbackCardProps) {
+  const continueRef = useRef<HTMLButtonElement | null>(null);
+  useEffect(() => {
+    // Skip after typed answers: a held Enter there would click Continue and skip the explanation.
+    if (result.status === 'hint') return;
+    if (document.activeElement instanceof HTMLInputElement) return;
+    continueRef.current?.focus({ preventScroll: true });
+  }, [result]);
   if (result.status === 'hint') {
     return (
       <div
         role="status"
         aria-live="polite"
-        className="rounded-3xl border-2 border-amber-300 bg-amber-50 p-5 text-amber-950 shadow-sm"
+        className="animate-pop-in rounded-3xl border-2 border-amber-300 bg-amber-50 p-5 text-amber-950 shadow-sm"
       >
         <div className="space-y-3">
           <div className="flex items-center gap-2 text-lg font-extrabold text-amber-900">
@@ -116,7 +124,7 @@ export function FeedbackCard({
     <div
       role="status"
       aria-live="polite"
-      className={`rounded-3xl border-2 p-5 shadow-sm ${
+      className={`animate-pop-in rounded-3xl border-2 p-5 shadow-sm ${
         isCorrect
           ? 'border-emerald-400 bg-emerald-50 text-emerald-950'
           : 'border-rose-300 bg-sky-50 text-slate-800'
@@ -161,11 +169,13 @@ export function FeedbackCard({
           accent={isCorrect ? 'correct' : 'explained'}
         />
 
-        <div className="pt-1">
+        {/* Only the action sticks, so a long explanation never hides the question. */}
+        <div className="sticky bottom-0 z-10 -mx-5 -mb-5 rounded-b-3xl bg-gradient-to-t from-white via-white/95 to-transparent px-5 pb-4 pt-4">
           <button
             type="button"
+            ref={continueRef}
             onClick={onContinue}
-            className={`inline-flex items-center gap-2 rounded-2xl px-6 py-3 text-base font-extrabold text-white shadow-sm transition active:scale-95 cursor-pointer ${
+            className={`chunky inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl px-6 py-3 text-lg font-extrabold text-white cursor-pointer sm:w-auto ${
               isCorrect
                 ? 'bg-emerald-500 hover:bg-emerald-600'
                 : 'bg-sky-500 hover:bg-sky-600'
