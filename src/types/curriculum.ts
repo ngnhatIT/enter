@@ -6,7 +6,8 @@ export type QuestionType =
   | 'multiple-choice'
   | 'listen-choose'
   | 'fill-blank'
-  | 'order-words';
+  | 'order-words'
+  | 'match-pairs';
 
 export interface QuestionOption {
   id: string;
@@ -48,10 +49,24 @@ export interface OrderWordsQuestion extends BaseQuestion {
   grammarPattern: string;
 }
 
+export interface MatchPairItem {
+  id: string;
+  left: string;
+  leftVisual?: string;
+  right: string;
+  rightVisual?: string;
+}
+
+export interface MatchPairsQuestion extends BaseQuestion {
+  type: 'match-pairs';
+  pairs: MatchPairItem[];
+}
+
 export type Question =
   | MultipleChoiceQuestion
   | FillBlankQuestion
-  | OrderWordsQuestion;
+  | OrderWordsQuestion
+  | MatchPairsQuestion;
 
 export interface Unit {
   id: string;

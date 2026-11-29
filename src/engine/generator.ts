@@ -1,10 +1,12 @@
 import type {
   FillBlankQuestion,
   GradeLevel,
+  MatchPairsQuestion,
   MultipleChoiceQuestion,
   OrderWordsQuestion,
   Question,
   QuestionOption,
+  Unit,
 } from '../types/curriculum';
 import { QUESTIONS } from '../data/index';
 import {
@@ -114,9 +116,94 @@ export function estimateGradeQuestionPoolSize(grade: GradeLevel): number {
   }
 }
 
+// ---------- Shared Match-Pairs Generator ----------
+function genMatchPairsQuestion(
+  id: string,
+  grade: GradeLevel,
+  rng: () => number,
+): { q: MatchPairsQuestion; key: string } {
+  if (grade === 5) {
+    const picked = shuffleWithRng(PAST_VERBS, rng).slice(0, 4);
+    const pairs = picked.map((v, idx) => ({
+      id: `p${idx + 1}`,
+      left: `${v.base} (${v.vi})`,
+      right: v.past,
+    }));
+    const key = `g5-match-${picked.map((p) => p.base).sort().join('-')}`;
+    return {
+      key,
+      q: {
+        id,
+        grade,
+        unitId: 'g5-u1',
+        type: 'match-pairs',
+        promptVi: 'Nối động từ nguyên thể với dạng Quá khứ đơn đúng:',
+        audioText: picked.map((p) => `${p.base}, ${p.past}`).join('. '),
+        hint: 'Chạm 1 động từ bên trái rồi chạm dạng quá khứ tương ứng bên phải.',
+        explanation: pairs.map((p) => `${p.left} -> ${p.right}`).join(', '),
+        memoryTip: 'Ôn kỹ cả động từ có quy tắc (-ed) và bất quy tắc nhé!',
+        pairs,
+      },
+    };
+  }
+
+  if (grade === 4) {
+    const picked = shuffleWithRng(HOBBY_VERBS, rng).slice(0, 4);
+    const pairs = picked.map((h, idx) => ({
+      id: `p${idx + 1}`,
+      left: h.base,
+      leftVisual: h.emoji,
+      right: h.vi,
+    }));
+    const key = `g4-match-${picked.map((p) => p.base).sort().join('-')}`;
+    return {
+      key,
+      q: {
+        id,
+        grade,
+        unitId: 'g4-u2',
+        type: 'match-pairs',
+        promptVi: 'Nối từ chỉ sở thích/hoạt động tiếng Anh với nghĩa đúng:',
+        audioText: picked.map((p) => p.base).join(', '),
+        hint: 'Chạm 1 từ tiếng Anh bên trái rồi chạm nghĩa tiếng Việt bên phải.',
+        explanation: pairs.map((p) => `${p.left} (${p.right})`).join(', '),
+        memoryTip: 'Nhớ nghĩa của từng động từ để dùng với like + V-ing hoặc can!',
+        pairs,
+      },
+    };
+  }
+
+  const picked = shuffleWithRng(VOCAB_BANK, rng).slice(0, 4);
+  const pairs = picked.map((v, idx) => ({
+    id: `p${idx + 1}`,
+    left: v.en,
+    leftVisual: v.emoji,
+    right: v.vi,
+  }));
+  const key = `g${grade}-match-${picked.map((p) => p.en).sort().join('-')}`;
+  return {
+    key,
+    q: {
+      id,
+      grade,
+      unitId: `g${grade}-u1`,
+      type: 'match-pairs',
+      promptVi: 'Nối từ tiếng Anh bên trái với nghĩa tiếng Việt bên phải:',
+      audioText: picked.map((p) => p.en).join(', '),
+      hint: 'Chạm 1 thẻ bên trái rồi chạm thẻ tương ứng bên phải nhé!',
+      explanation: pairs.map((p) => `${p.left} (${p.right})`).join(', '),
+      memoryTip: 'Vừa nối vừa đọc to từ tiếng Anh để nhớ lâu hơn!',
+      pairs,
+    },
+  };
+}
+
 // ---------- Grade 1 Generators ----------
 function genGrade1Question(id: string, rng: () => number, variant: number): { q: Question; key: string } {
-  const mod = variant % 4;
+  const mod = variant % 5;
+  if (mod === 4) {
+    return genMatchPairsQuestion(id, 1, rng);
+  }
   if (mod === 0) {
     const target = pickRandom(PHONICS_BANK, rng);
     const wrongs = pickDistractors(PHONICS_BANK, (w) => w.letter === target.letter, 3, rng);
@@ -150,65 +237,58 @@ function genGrade1Question(id: string, rng: () => number, variant: number): { q:
   if (mod === 1) {
     const color = pickRandom(COLORS_BANK, rng);
     const item = pickRandom(VOCAB_BANK, rng);
-    const wrongs = pickDistractors(COLORS_BANK, (c) => c.en === color.en, 3, rng);
-    const { options, correctOptionId } = buildOptions(
-      { text: color.en, visual: color.emoji },
-      wrongs.map((w) => ({
-        text: w.en,
-        visual: w.emoji,
-        wrongReason: `"${w.en}" nghĩa là "${w.vi}", chưa đúng với "${color.vi}".`,
-      })),
+    const wrongs = pickDistractors(COLORS_BANK, (c) => c.en === color.en, 2, rng);
+    const choices = shuffleWithRng(
+      [
+        { id: 'c1', text: color.en, visual: color.emoji },
+        ...wrongs.map((w, idx) => ({
+          id: `c${idx + 2}`,
+          text: w.en,
+          visual: w.emoji,
+          wrongReason: `"${w.en}" nghĩa là "${w.vi}", còn đề bài hỏi "${color.vi}".`,
+        })),
+      ],
       rng,
     );
-    return {
-      key: `g1-color-${color.en}-${item.en}`,
-      q: {
-        id,
-        grade: 1,
-        unitId: 'g1-u2',
-        type: 'multiple-choice',
-        promptVi: `Từ tiếng Anh nào chỉ "${color.vi}" (ví dụ: ${item.vi} ${color.vi})?`,
-        visual: color.emoji,
-        audioText: `${color.en} ${item.en}`,
-        hint: `Màu này có chữ cái đầu là "${color.en[0].toUpperCase()}".`,
-        explanation: `"${color.en}" nghĩa là "${color.vi}". Cụm "${color.en} ${item.en}" nghĩa là ${item.vi} ${color.vi}.`,
-        memoryTip: `Liên tưởng ${color.emoji} với từ "${color.en}" nhé!`,
-        options,
-        correctOptionId,
-      },
+    const correctChoiceId = choices.find((c) => c.text === color.en)!.id;
+    const q: FillBlankQuestion = {
+      id,
+      grade: 1,
+      unitId: 'g1-u2',
+      type: 'fill-blank',
+      promptVi: `Điền màu đúng (${color.vi}): "${item.vi} ${color.vi}"`,
+      visual: `${color.emoji} ${item.emoji}`,
+      sentenceParts: ['It is a ', ` ${item.en}.`],
+      audioText: `It is a ${color.en} ${item.en}.`,
+      hint: `Màu "${color.vi}" bắt đầu bằng chữ "${color.en[0].toUpperCase()}".`,
+      explanation: `"${color.en}" nghĩa là "${color.vi}": "It is a ${color.en} ${item.en}."`,
+      memoryTip: `Nhớ cặp: ${color.emoji} = ${color.en}!`,
+      choices,
+      correctChoiceId,
     };
+    return { key: `g1-fill-color-${color.en}-${item.en}`, q };
   }
 
   if (mod === 2) {
-    const num = pickRandom(NUMBERS_BANK.slice(0, 12), rng);
-    const item = pickRandom(VOCAB_BANK, rng);
-    const wrongs = pickDistractors(NUMBERS_BANK.slice(0, 12), (n) => n.num === num.num, 3, rng);
-    const { options, correctOptionId } = buildOptions(
-      { text: num.en },
-      wrongs.map((w) => ({
-        text: w.en,
-        wrongReason: `"${w.en}" là số ${w.num} (${w.vi}), không phải số ${num.num}.`,
-      })),
-      rng,
-    );
-    const repeatedEmoji = Array.from({ length: Math.min(num.num, 6) }, () => item.emoji).join(' ');
-    return {
-      key: `g1-num-${num.num}-${item.en}`,
-      q: {
-        id,
-        grade: 1,
-        unitId: 'g1-u3',
-        type: 'multiple-choice',
-        promptVi: `Số ${num.num} (${num.vi}) trong tiếng Anh viết là gì?`,
-        visual: repeatedEmoji,
-        audioText: num.en,
-        hint: `Hãy đếm từ 1 đến ${num.num}: one, two, three...`,
-        explanation: `Số ${num.num} trong tiếng Anh là "${num.en}".`,
-        memoryTip: `Đọc to "${num.en}" 3 lần để nhớ số ${num.num} nhé!`,
-        options,
-        correctOptionId,
-      },
+    const color = pickRandom(COLORS_BANK, rng);
+    const item = pickRandom(VOCAB_BANK.filter((v) => !v.en.includes(' ')), rng);
+    const sentence = `a ${color.en} ${item.en}`;
+    const q: OrderWordsQuestion = {
+      id,
+      grade: 1,
+      unitId: 'g1-u6',
+      type: 'order-words',
+      promptVi: `Sắp xếp thành cụm từ: "một ${item.vi} ${color.vi}"`,
+      visual: `${color.emoji} ${item.emoji}`,
+      audioText: sentence,
+      words: shuffleWithRng(['a', color.en, item.en], rng),
+      correctSentence: sentence,
+      grammarPattern: 'a + màu sắc + danh từ',
+      hint: `Bắt đầu bằng "a", sau đó đến màu "${color.en}", cuối cùng là "${item.en}".`,
+      explanation: `"${sentence}" nghĩa là một ${item.vi} ${color.vi}.`,
+      memoryTip: 'Màu sắc luôn đứng trước tên đồ vật/con vật!',
     };
+    return { key: `g1-order-${color.en}-${item.en}`, q };
   }
 
   const target = pickRandom(VOCAB_BANK, rng);
@@ -243,7 +323,10 @@ function genGrade1Question(id: string, rng: () => number, variant: number): { q:
 
 // ---------- Grade 2 Generators ----------
 function genGrade2Question(id: string, rng: () => number, variant: number): { q: Question; key: string } {
-  const mod = variant % 4;
+  const mod = variant % 5;
+  if (mod === 4) {
+    return genMatchPairsQuestion(id, 2, rng);
+  }
   if (mod === 0) {
     const item = pickRandom(VOCAB_BANK, rng);
     const wrongArticle = item.article === 'a' ? 'an' : 'a';
@@ -380,7 +463,10 @@ function genGrade2Question(id: string, rng: () => number, variant: number): { q:
 
 // ---------- Grade 3 Generators ----------
 function genGrade3Question(id: string, rng: () => number, variant: number): { q: Question; key: string } {
-  const mod = variant % 4;
+  const mod = variant % 5;
+  if (mod === 4) {
+    return genMatchPairsQuestion(id, 3, rng);
+  }
   if (mod === 0) {
     const subj = pickRandom(SUBJECT_PRONOUNS, rng);
     const jobOrItem = pickRandom(VOCAB_BANK.filter((v) => v.category === 'job' || v.category === 'animal'), rng);
@@ -503,7 +589,10 @@ function genGrade3Question(id: string, rng: () => number, variant: number): { q:
 
 // ---------- Grade 4 Generators ----------
 function genGrade4Question(id: string, rng: () => number, variant: number): { q: Question; key: string } {
-  const mod = variant % 4;
+  const mod = variant % 5;
+  if (mod === 4) {
+    return genMatchPairsQuestion(id, 4, rng);
+  }
   if (mod === 0) {
     const hour = Math.floor(rng() * 12) + 1;
     const minuteOptions = [0, 10, 15, 20, 30, 45];
@@ -644,7 +733,10 @@ function genGrade4Question(id: string, rng: () => number, variant: number): { q:
 
 // ---------- Grade 5 Generators ----------
 function genGrade5Question(id: string, rng: () => number, variant: number): { q: Question; key: string } {
-  const mod = variant % 4;
+  const mod = variant % 5;
+  if (mod === 4) {
+    return genMatchPairsQuestion(id, 5, rng);
+  }
   if (mod === 0) {
     const subj = pickRandom(SUBJECT_PRONOUNS, rng);
     const verb = pickRandom(PAST_VERBS, rng);
@@ -830,4 +922,46 @@ export function generateExamQuestions(
   }
 
   return shuffleWithRng(selected, rng);
+}
+
+/**
+ * Builds a rich 12-question practice session for a specific Unit by combining
+ * its 6 curated questions with 6 freshly generated questions of varied types
+ * (multiple-choice, listen-choose, fill-blank, order-words, match-pairs).
+ */
+export function generateUnitPracticeQuestions(
+  unit: Unit,
+  targetCount = 12,
+  seed = Date.now(),
+): Question[] {
+  const rng = createRng(seed);
+  const curated = QUESTIONS.filter((q) => q.unitId === unit.id);
+  const selected: Question[] = [...curated];
+  const seenKeys = new Set<string>(selected.map((q) => q.id));
+
+  const genFn =
+    unit.grade === 1
+      ? genGrade1Question
+      : unit.grade === 2
+        ? genGrade2Question
+        : unit.grade === 3
+          ? genGrade3Question
+          : unit.grade === 4
+            ? genGrade4Question
+            : genGrade5Question;
+
+  let attempt = 0;
+  const maxAttempts = targetCount * 20;
+
+  while (selected.length < targetCount && attempt < maxAttempts) {
+    const id = `gen-${unit.id}-${seed}-${attempt}`;
+    const { q, key } = genFn(id, rng, attempt);
+    attempt += 1;
+    if (!seenKeys.has(key)) {
+      seenKeys.add(key);
+      selected.push({ ...q, unitId: unit.id });
+    }
+  }
+
+  return selected;
 }

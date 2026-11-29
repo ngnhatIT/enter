@@ -88,7 +88,8 @@ export function GradeSelector({
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {units.map((unit) => {
-          const questionCount = getQuestionsByUnit(unit.id).length;
+          const baseCount = getQuestionsByUnit(unit.id).length;
+          const questionCount = Math.max(12, baseCount);
           const progress = unitProgress[unit.id];
           const isCompleted = Boolean(progress?.completed);
           const starsEarned = progress?.starsEarned ?? 0;

@@ -6,6 +6,7 @@ import type { FeedbackMode, Question } from '../types/curriculum';
 import { FeedbackCard } from './FeedbackCard';
 import { SummaryModal } from './SummaryModal';
 import { FillBlankQuestion } from './questions/FillBlankQuestion';
+import { MatchPairsQuestion } from './questions/MatchPairsQuestion';
 import { MultipleChoiceQuestion } from './questions/MultipleChoiceQuestion';
 import { OrderWordsQuestion } from './questions/OrderWordsQuestion';
 
@@ -266,6 +267,18 @@ export function ExerciseRunner({
             disabled={isQuestionDisabled}
             triedWrongValues={triedWrongValues}
             selectedCorrectValue={selectedCorrectValue}
+          />
+        );
+      case 'match-pairs':
+        return (
+          <MatchPairsQuestion
+            key={questionKey}
+            question={currentQuestion}
+            onSubmitAnswer={handleSubmitAnswer}
+            onPairMistake={(wrongSummary) => {
+              recordExplainedMistake(currentQuestion.id, wrongSummary);
+            }}
+            disabled={isQuestionDisabled}
           />
         );
     }

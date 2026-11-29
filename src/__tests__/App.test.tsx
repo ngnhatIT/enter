@@ -42,16 +42,16 @@ describe('App integration', () => {
     render(<App />);
 
     const startButtons = screen.getAllByRole('button', { name: /Bắt đầu học/i });
-    expect(startButtons).toHaveLength(4);
+    expect(startButtons).toHaveLength(6);
 
     fireEvent.click(startButtons[0]);
 
     const firstUnit = getUnitsByGrade(1)[0];
     expect(screen.getByText(firstUnit.titleVi)).toBeInTheDocument();
-    expect(screen.getByText(/Câu 1 \/ 6/)).toBeInTheDocument();
+    expect(screen.getByText(/Câu 1 \/ 12/)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /Quay lại/i }));
-    expect(screen.getAllByRole('button', { name: /Bắt đầu học/i })).toHaveLength(4);
+    expect(screen.getAllByRole('button', { name: /Bắt đầu học/i })).toHaveLength(6);
   });
 
   it('toggles feedback mode and navigates to MistakeReview', () => {

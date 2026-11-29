@@ -1,4 +1,5 @@
 import type { GradeLevel, Question, Unit } from '../types/curriculum';
+import { EXTRA_UNITS, EXTRA_UNIT_QUESTIONS } from './extraUnits';
 import { grade1Questions, grade1Units } from './grade1';
 import { grade2Questions, grade2Units } from './grade2';
 import { grade3Questions, grade3Units } from './grade3';
@@ -11,6 +12,7 @@ export const UNITS: Unit[] = [
   ...grade3Units,
   ...grade4Units,
   ...grade5Units,
+  ...EXTRA_UNITS,
 ];
 
 export const QUESTIONS: Question[] = [
@@ -19,6 +21,7 @@ export const QUESTIONS: Question[] = [
   ...grade3Questions,
   ...grade4Questions,
   ...grade5Questions,
+  ...EXTRA_UNIT_QUESTIONS,
 ];
 
 export function getUnitsByGrade(grade: GradeLevel): Unit[] {

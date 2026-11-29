@@ -12,13 +12,13 @@ import type { GradeLevel } from '../../types/curriculum';
 describe('Curriculum Data (Grades 1-5)', () => {
   const grades: GradeLevel[] = [1, 2, 3, 4, 5];
 
-  it('has exactly 5 grades, 4 units per grade (20 units total), and 6 questions per unit (120 questions total)', () => {
-    expect(UNITS).toHaveLength(20);
-    expect(QUESTIONS).toHaveLength(120);
+  it('has exactly 5 grades, 6 units per grade (30 units total), and 6 questions per unit (180 questions total)', () => {
+    expect(UNITS).toHaveLength(30);
+    expect(QUESTIONS).toHaveLength(180);
 
     for (const grade of grades) {
       const gradeUnits = getUnitsByGrade(grade);
-      expect(gradeUnits).toHaveLength(4);
+      expect(gradeUnits).toHaveLength(6);
 
       for (const unit of gradeUnits) {
         const unitQuestions = getQuestionsByUnit(unit.id);

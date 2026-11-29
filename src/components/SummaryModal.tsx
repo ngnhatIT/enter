@@ -32,6 +32,8 @@ function getCorrectAnswerLabel(question: Question): string {
       );
     case 'order-words':
       return question.correctSentence;
+    case 'match-pairs':
+      return question.pairs.map((p) => `${p.left} = ${p.right}`).join(', ');
   }
 }
 

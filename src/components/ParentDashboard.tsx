@@ -42,6 +42,7 @@ function resolveWrongAnswerDisplay(
       return { text: lastWrongAnswer };
     }
     case 'order-words':
+    case 'match-pairs':
       return { text: lastWrongAnswer };
   }
 }

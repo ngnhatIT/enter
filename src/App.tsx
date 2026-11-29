@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
-import { getQuestionsByUnit } from './data/index';
-import { generateExamQuestions } from './engine/generator';
+import {
+  generateExamQuestions,
+  generateUnitPracticeQuestions,
+} from './engine/generator';
 import { recordMasteryAttempt, recordMistake } from './engine/mistakes';
 import {
   clearActiveExam,
@@ -14,6 +16,7 @@ import type {
   ActiveExamSession,
   FeedbackMode,
   GradeLevel,
+  Question,
   Unit,
   UserProgress,
 } from './types/curriculum';
@@ -30,6 +33,7 @@ export function App() {
   const [selectedGrade, setSelectedGrade] = useState<GradeLevel>(1);
   const [activeView, setActiveView] = useState<AppView>('home');
   const [activeUnit, setActiveUnit] = useState<Unit | null>(null);
+  const [activeUnitQuestions, setActiveUnitQuestions] = useState<Question[]>([]);
   const [runningExam, setRunningExam] = useState<ActiveExamSession | null>(null);
 
   useEffect(() => {
@@ -46,6 +50,7 @@ export function App() {
   const handleStartUnit = (unit: Unit) => {
     setRunningExam(null);
     setActiveUnit(unit);
+    setActiveUnitQuestions(generateUnitPracticeQuestions(unit, 12));
     setActiveView('exercise');
   };
 
@@ -184,7 +189,7 @@ export function App() {
           <ExerciseRunner
             key={activeUnit.id}
             title={activeUnit.titleVi}
-            questions={getQuestionsByUnit(activeUnit.id)}
+            questions={activeUnitQuestions}
             feedbackMode={progress.feedbackMode}
             onChangeFeedbackMode={handleChangeFeedbackMode}
             onQuestionResult={(
@@ -193,12 +198,16 @@ export function App() {
               lastWrongAnswer,
             ) => {
               if (!isCorrectWithoutExplanation) {
+                const snapshot = activeUnitQuestions.find(
+                  (q) => q.id === questionId,
+                );
                 setProgress((prev) => ({
                   ...prev,
                   mistakes: recordMistake(
                     prev.mistakes,
                     questionId,
                     lastWrongAnswer ?? '',
+                    snapshot,
                   ),
                 }));
               }

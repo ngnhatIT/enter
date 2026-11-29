@@ -65,6 +65,13 @@ function inspectAnswer(question: Question, answer: string): EvaluationDetails {
         correctAnswerText: question.correctSentence,
         grammarPattern: question.grammarPattern,
       };
+    case 'match-pairs':
+      return {
+        isCorrect: answer === 'ALL_MATCHED',
+        correctAnswerText: question.pairs
+          .map((p) => `${p.left} = ${p.right}`)
+          .join(', '),
+      };
   }
 }
 

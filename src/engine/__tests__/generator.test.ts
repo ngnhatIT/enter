@@ -45,8 +45,17 @@ describe('procedural question generator', () => {
         } else if (q.type === 'order-words') {
           expect(q.words.length).toBeGreaterThan(1);
           expect(q.correctSentence.trim().length).toBeGreaterThan(0);
+        } else if (q.type === 'match-pairs') {
+          expect(q.pairs.length).toBeGreaterThanOrEqual(4);
         }
       }
+
+      const typesPresent = new Set(questions.map((q) => q.type));
+      expect(typesPresent.has('multiple-choice')).toBe(true);
+      expect(typesPresent.has('listen-choose')).toBe(true);
+      expect(typesPresent.has('fill-blank')).toBe(true);
+      expect(typesPresent.has('order-words')).toBe(true);
+      expect(typesPresent.has('match-pairs')).toBe(true);
     }
   });
 });
