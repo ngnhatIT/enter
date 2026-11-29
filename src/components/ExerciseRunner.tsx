@@ -1,0 +1,326 @@
+import { useState } from 'react';
+import { ArrowLeft, Lightbulb, Zap } from 'lucide-react';
+import { evaluateAttempt, type FeedbackResult } from '../engine/feedback';
+import { speakEnglish } from '../services/speech';
+import type { FeedbackMode, Question } from '../types/curriculum';
+import { FeedbackCard } from './FeedbackCard';
+import { SummaryModal } from './SummaryModal';
+import { FillBlankQuestion } from './questions/FillBlankQuestion';
+import { MultipleChoiceQuestion } from './questions/MultipleChoiceQuestion';
+import { OrderWordsQuestion } from './questions/OrderWordsQuestion';
+
+export interface ExerciseRunnerProps {
+  title: string;
+  questions: Question[];
+  feedbackMode: FeedbackMode;
+  onChangeFeedbackMode: (mode: FeedbackMode) => void;
+  onQuestionResult?: (
+    questionId: string,
+    isCorrectWithoutExplanation: boolean,
+    lastWrongAnswer?: string,
+  ) => void;
+  onComplete: (result: {
+    correctCount: number;
+    totalQuestions: number;
+    missedQuestionIds: string[];
+  }) => void;
+  onExit: () => void;
+}
+
+/**
+ * Interactive exercise session runner supporting hint-first and instant feedback modes,
+ * per-question attempt tracking, audio hint replay, and end-of-session summary.
+ */
+export function ExerciseRunner({
+  title,
+  questions,
+  feedbackMode,
+  onChangeFeedbackMode,
+  onQuestionResult,
+  onComplete,
+  onExit,
+}: ExerciseRunnerProps) {
+  const [runKey, setRunKey] = useState(0);
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [attemptNumber, setAttemptNumber] = useState(0);
+  const [triedWrongValues, setTriedWrongValues] = useState<string[]>([]);
+  const [selectedCorrectValue, setSelectedCorrectValue] = useState<
+    string | undefined
+  >(undefined);
+  const [feedbackResult, setFeedbackResult] = useState<FeedbackResult | null>(
+    null,
+  );
+  const [hadExplained, setHadExplained] = useState(false);
+  const [lastWrongAnswer, setLastWrongAnswer] = useState('');
+  const [correctQuestionIds, setCorrectQuestionIds] = useState<string[]>([]);
+  const [missedQuestionIds, setMissedQuestionIds] = useState<string[]>([]);
+  const [isCompleted, setIsCompleted] = useState(false);
+
+  if (questions.length === 0) {
+    return (
+      <div className="mx-auto max-w-2xl rounded-3xl border-2 border-amber-200 bg-white p-8 text-center shadow-sm">
+        <p className="text-lg font-bold text-slate-700">
+          Chưa có câu hỏi nào trong bài học này.
+        </p>
+        <button
+          type="button"
+          onClick={onExit}
+          className="mt-4 inline-flex items-center gap-2 rounded-2xl bg-sky-500 px-5 py-2.5 text-base font-extrabold text-white transition hover:bg-sky-600 cursor-pointer"
+        >
+          <ArrowLeft className="h-5 w-5" aria-hidden="true" />
+          <span>Quay lại</span>
+        </button>
+      </div>
+    );
+  }
+
+  const currentQuestion = questions[currentIndex];
+  const isQuestionDisabled =
+    feedbackResult?.status === 'correct' ||
+    feedbackResult?.status === 'explained';
+
+  const progressPercent = Math.round(
+    ((currentIndex + (isQuestionDisabled ? 1 : 0)) / questions.length) * 100,
+  );
+
+  const resetQuestionState = () => {
+    setAttemptNumber(0);
+    setTriedWrongValues([]);
+    setSelectedCorrectValue(undefined);
+    setFeedbackResult(null);
+    setHadExplained(false);
+    setLastWrongAnswer('');
+  };
+
+  const recordExplainedMistake = (questionId: string, wrongAnswer: string) => {
+    if (hadExplained) return;
+    setHadExplained(true);
+    setMissedQuestionIds((prev) =>
+      prev.includes(questionId) ? prev : [...prev, questionId],
+    );
+    onQuestionResult?.(questionId, false, wrongAnswer);
+  };
+
+  const handleSubmitAnswer = (answer: string) => {
+    if (!currentQuestion || isQuestionDisabled) return;
+
+    const nextAttempt = attemptNumber + 1;
+    const result = evaluateAttempt(
+      currentQuestion,
+      answer,
+      feedbackMode,
+      nextAttempt,
+    );
+
+    setAttemptNumber(nextAttempt);
+    setFeedbackResult(result);
+
+    if (result.status === 'hint') {
+      speakEnglish(currentQuestion.audioText, 0.85);
+      setLastWrongAnswer(answer);
+      setTriedWrongValues((prev) =>
+        prev.includes(answer) ? prev : [...prev, answer],
+      );
+      return;
+    }
+
+    if (result.status === 'explained') {
+      setLastWrongAnswer(answer);
+      setTriedWrongValues((prev) =>
+        prev.includes(answer) ? prev : [...prev, answer],
+      );
+      recordExplainedMistake(currentQuestion.id, answer);
+      return;
+    }
+
+    setSelectedCorrectValue(answer);
+    if (!hadExplained) {
+      setCorrectQuestionIds((prev) =>
+        prev.includes(currentQuestion.id) ? prev : [...prev, currentQuestion.id],
+      );
+    }
+    onQuestionResult?.(currentQuestion.id, !hadExplained);
+  };
+
+  const handleRevealExplanation = () => {
+    if (!currentQuestion || isQuestionDisabled) return;
+
+    const result = evaluateAttempt(
+      currentQuestion,
+      lastWrongAnswer,
+      feedbackMode,
+      attemptNumber,
+      true,
+    );
+
+    setFeedbackResult(result);
+    recordExplainedMistake(currentQuestion.id, lastWrongAnswer);
+  };
+
+  const handleContinue = () => {
+    if (currentIndex < questions.length - 1) {
+      setCurrentIndex((prev) => prev + 1);
+      resetQuestionState();
+      return;
+    }
+
+    setIsCompleted(true);
+    onComplete({
+      correctCount: correctQuestionIds.length,
+      totalQuestions: questions.length,
+      missedQuestionIds,
+    });
+  };
+
+  const handleRetry = () => {
+    setRunKey((prev) => prev + 1);
+    setCurrentIndex(0);
+    setCorrectQuestionIds([]);
+    setMissedQuestionIds([]);
+    setIsCompleted(false);
+    resetQuestionState();
+  };
+
+  const missedQuestions = missedQuestionIds
+    .map((id) => questions.find((q) => q.id === id))
+    .filter((q): q is Question => q !== undefined);
+
+  const renderQuestion = () => {
+    const questionKey = `${runKey}-${currentQuestion.id}`;
+    switch (currentQuestion.type) {
+      case 'multiple-choice':
+      case 'listen-choose':
+        return (
+          <MultipleChoiceQuestion
+            key={questionKey}
+            question={currentQuestion}
+            onSubmitAnswer={handleSubmitAnswer}
+            disabled={isQuestionDisabled}
+            triedWrongValues={triedWrongValues}
+            selectedCorrectValue={selectedCorrectValue}
+          />
+        );
+      case 'fill-blank':
+        return (
+          <FillBlankQuestion
+            key={questionKey}
+            question={currentQuestion}
+            onSubmitAnswer={handleSubmitAnswer}
+            disabled={isQuestionDisabled}
+            triedWrongValues={triedWrongValues}
+            selectedCorrectValue={selectedCorrectValue}
+          />
+        );
+      case 'order-words':
+        return (
+          <OrderWordsQuestion
+            key={questionKey}
+            question={currentQuestion}
+            onSubmitAnswer={handleSubmitAnswer}
+            disabled={isQuestionDisabled}
+            triedWrongValues={triedWrongValues}
+            selectedCorrectValue={selectedCorrectValue}
+          />
+        );
+    }
+  };
+
+  return (
+    <div className="mx-auto max-w-3xl space-y-5">
+      {/* Header */}
+      <div className="rounded-3xl border-2 border-amber-200 bg-white p-4 shadow-sm sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={onExit}
+            className="inline-flex items-center gap-1.5 rounded-2xl border-2 border-slate-200 bg-white px-3.5 py-2 text-sm font-extrabold text-slate-700 transition hover:bg-slate-50 active:scale-95 cursor-pointer"
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            <span>Quay lại</span>
+          </button>
+
+          <h1 className="text-lg font-extrabold text-slate-800 sm:text-xl">
+            {title}
+          </h1>
+
+          <span className="rounded-full bg-sky-100 px-3.5 py-1 text-sm font-extrabold text-sky-800">
+            Câu {currentIndex + 1} / {questions.length}
+          </span>
+        </div>
+
+        {/* Progress bar */}
+        <div className="mt-4 h-3 w-full overflow-hidden rounded-full bg-slate-100">
+          <div
+            className="h-full rounded-full bg-emerald-400 transition-all duration-300"
+            style={{ width: `${progressPercent}%` }}
+          />
+        </div>
+
+        {/* Feedback mode toggle */}
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+          <span className="text-xs font-bold uppercase tracking-wide text-slate-500">
+            Chế độ phản hồi:
+          </span>
+          <div className="inline-flex rounded-2xl border-2 border-slate-200 bg-slate-50 p-1">
+            <button
+              type="button"
+              aria-pressed={feedbackMode === 'hint-first'}
+              onClick={() => onChangeFeedbackMode('hint-first')}
+              className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-extrabold transition cursor-pointer ${
+                feedbackMode === 'hint-first'
+                  ? 'bg-amber-400 text-amber-950 shadow-xs'
+                  : 'text-slate-600 hover:text-slate-800'
+              }`}
+            >
+              <Lightbulb className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Gợi ý trước</span>
+            </button>
+            <button
+              type="button"
+              aria-pressed={feedbackMode === 'instant'}
+              onClick={() => onChangeFeedbackMode('instant')}
+              className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-extrabold transition cursor-pointer ${
+                feedbackMode === 'instant'
+                  ? 'bg-sky-500 text-white shadow-xs'
+                  : 'text-slate-600 hover:text-slate-800'
+              }`}
+            >
+              <Zap className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Giải thích ngay</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Question Card */}
+      <div className="rounded-3xl border-2 border-sky-100 bg-white p-5 shadow-sm sm:p-7">
+        {renderQuestion()}
+      </div>
+
+      {/* Feedback Card */}
+      {feedbackResult && (
+        <FeedbackCard
+          result={feedbackResult}
+          onContinue={handleContinue}
+          onRevealExplanation={
+            feedbackResult.status === 'hint'
+              ? handleRevealExplanation
+              : undefined
+          }
+        />
+      )}
+
+      {/* Summary Modal */}
+      {isCompleted && (
+        <SummaryModal
+          title={title}
+          correctCount={correctQuestionIds.length}
+          totalQuestions={questions.length}
+          missedQuestions={missedQuestions}
+          onRetry={handleRetry}
+          onExit={onExit}
+        />
+      )}
+    </div>
+  );
+}
