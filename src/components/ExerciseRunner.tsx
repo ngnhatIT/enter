@@ -1,14 +1,29 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Lightbulb, Zap } from 'lucide-react';
+import { ArrowLeft, BookOpen, Clock, Lightbulb, ShieldCheck, Zap } from 'lucide-react';
 import { evaluateAttempt, type FeedbackResult } from '../engine/feedback';
 import { speakEnglish } from '../services/speech';
-import type { FeedbackMode, Question } from '../types/curriculum';
+import type { ExamMode, FeedbackMode, Question, QuestionType, Unit } from '../types/curriculum';
 import { FeedbackCard } from './FeedbackCard';
+import { LessonStudyModal } from './LessonStudyModal';
 import { SummaryModal } from './SummaryModal';
 import { FillBlankQuestion } from './questions/FillBlankQuestion';
 import { MatchPairsQuestion } from './questions/MatchPairsQuestion';
 import { MultipleChoiceQuestion } from './questions/MultipleChoiceQuestion';
 import { OrderWordsQuestion } from './questions/OrderWordsQuestion';
+
+const SKILL_BADGE_MAP: Record<QuestionType, { label: string; cls: string }> = {
+  'listen-choose': { label: '🎧 Nghe hiểu', cls: 'bg-sky-100 text-sky-800' },
+  'multiple-choice': { label: '📖 Từ vựng & Ngữ nghĩa', cls: 'bg-amber-100 text-amber-800' },
+  'fill-blank': { label: '✏️ Ngữ pháp & Điền từ', cls: 'bg-emerald-100 text-emerald-800' },
+  'order-words': { label: '🧩 Sắp xếp câu', cls: 'bg-indigo-100 text-indigo-800' },
+  'match-pairs': { label: '🔗 Ghép cặp từ', cls: 'bg-pink-100 text-pink-800' },
+};
+
+function formatClock(seconds: number): string {
+  const mins = Math.floor(seconds / 60);
+  const secs = seconds % 60;
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+}
 
 export interface ExerciseRunnerProps {
   title: string;
@@ -18,11 +33,16 @@ export interface ExerciseRunnerProps {
   initialIndex?: number;
   initialCorrectCount?: number;
   initialMissedQuestionIds?: string[];
+  initialElapsedSeconds?: number;
+  isExam?: boolean;
+  examMode?: ExamMode;
+  studyUnit?: Unit;
   exitLabel?: string;
   onProgressChange?: (state: {
     currentIndex: number;
     correctCount: number;
     missedQuestionIds: string[];
+    elapsedSeconds?: number;
   }) => void;
   onQuestionResult?: (
     questionId: string,
@@ -49,6 +69,10 @@ export function ExerciseRunner({
   initialIndex = 0,
   initialCorrectCount = 0,
   initialMissedQuestionIds = [],
+  initialElapsedSeconds = 0,
+  isExam = false,
+  examMode = 'practice',
+  studyUnit,
   exitLabel = 'Quay lại',
   onProgressChange,
   onQuestionResult,
@@ -76,7 +100,20 @@ export function ExerciseRunner({
     initialMissedQuestionIds,
   );
   const [isCompleted, setIsCompleted] = useState(false);
+  const [elapsedSeconds, setElapsedSeconds] = useState(initialElapsedSeconds);
+  const [showStudyModal, setShowStudyModal] = useState(false);
   const feedbackRef = useRef<HTMLDivElement | null>(null);
+
+  const effectiveFeedbackMode: FeedbackMode =
+    isExam && examMode === 'strict' ? 'instant' : feedbackMode;
+
+  useEffect(() => {
+    if (!isExam || isCompleted) return;
+    const timer = window.setInterval(() => {
+      setElapsedSeconds((prev) => prev + 1);
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [isExam, isCompleted]);
 
   useEffect(() => {
     if (feedbackResult) {
@@ -135,6 +172,7 @@ export function ExerciseRunner({
       currentIndex,
       correctCount,
       missedQuestionIds: nextMissed,
+      elapsedSeconds: isExam ? elapsedSeconds : undefined,
     });
   };
 
@@ -145,7 +183,7 @@ export function ExerciseRunner({
     const result = evaluateAttempt(
       currentQuestion,
       answer,
-      feedbackMode,
+      effectiveFeedbackMode,
       nextAttempt,
     );
 
@@ -180,6 +218,7 @@ export function ExerciseRunner({
       currentIndex,
       correctCount: nextCorrectCount,
       missedQuestionIds,
+      elapsedSeconds: isExam ? elapsedSeconds : undefined,
     });
   };
 
@@ -189,7 +228,7 @@ export function ExerciseRunner({
     const result = evaluateAttempt(
       currentQuestion,
       lastWrongAnswer,
-      feedbackMode,
+      effectiveFeedbackMode,
       attemptNumber,
       true,
     );
@@ -207,6 +246,7 @@ export function ExerciseRunner({
         currentIndex: nextIndex,
         correctCount,
         missedQuestionIds,
+        elapsedSeconds: isExam ? elapsedSeconds : undefined,
       });
       return;
     }
@@ -302,9 +342,17 @@ export function ExerciseRunner({
             {title}
           </h1>
 
-          <span className="rounded-full bg-sky-100 px-3 py-1 text-xs font-extrabold text-sky-800 sm:text-sm">
-            Câu {currentIndex + 1} / {questions.length}
-          </span>
+          <div className="flex items-center gap-2">
+            {isExam && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-indigo-100 px-3 py-1 text-xs font-extrabold text-indigo-800 sm:text-sm">
+                <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{formatClock(elapsedSeconds)}</span>
+              </span>
+            )}
+            <span className="rounded-full bg-sky-100 px-3 py-1 text-xs font-extrabold text-sky-800 sm:text-sm">
+              Câu {currentIndex + 1} / {questions.length}
+            </span>
+          </div>
         </div>
 
         {/* Progress bar */}
@@ -315,44 +363,78 @@ export function ExerciseRunner({
           />
         </div>
 
-        {/* Feedback mode toggle */}
+        {/* Feedback mode toggle or Strict Exam indicator + Study guide button */}
         <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs font-bold uppercase tracking-wide text-slate-500">
-            Chế độ phản hồi:
-          </span>
-          <div className="inline-flex rounded-2xl border-2 border-slate-200 bg-slate-50 p-0.5">
+          {isExam && examMode === 'strict' ? (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-purple-100 px-3 py-1 text-xs font-extrabold text-purple-900">
+              <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Chế độ Thi thật (1 lần chọn)</span>
+            </span>
+          ) : (
+            <>
+              <span className="text-xs font-bold uppercase tracking-wide text-slate-500">
+                Chế độ phản hồi:
+              </span>
+              <div className="inline-flex rounded-2xl border-2 border-slate-200 bg-slate-50 p-0.5">
+                <button
+                  type="button"
+                  aria-pressed={feedbackMode === 'hint-first'}
+                  onClick={() => onChangeFeedbackMode('hint-first')}
+                  className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-xl px-3 py-1 text-xs font-extrabold transition cursor-pointer ${
+                    feedbackMode === 'hint-first'
+                      ? 'bg-amber-400 text-amber-950 shadow-xs'
+                      : 'text-slate-600 hover:text-slate-800'
+                  }`}
+                >
+                  <Lightbulb className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Tự suy nghĩ</span>
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={feedbackMode === 'instant'}
+                  onClick={() => onChangeFeedbackMode('instant')}
+                  className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-xl px-3 py-1 text-xs font-extrabold transition cursor-pointer ${
+                    feedbackMode === 'instant'
+                      ? 'bg-sky-500 text-white shadow-xs'
+                      : 'text-slate-600 hover:text-slate-800'
+                  }`}
+                >
+                  <Zap className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Giải thích ngay</span>
+                </button>
+              </div>
+            </>
+          )}
+
+          {studyUnit && (
             <button
               type="button"
-              aria-pressed={feedbackMode === 'hint-first'}
-              onClick={() => onChangeFeedbackMode('hint-first')}
-              className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-xl px-3 py-1 text-xs font-extrabold transition cursor-pointer ${
-                feedbackMode === 'hint-first'
-                  ? 'bg-amber-400 text-amber-950 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-800'
-              }`}
+              onClick={() => setShowStudyModal(true)}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-sky-200 bg-sky-50 px-3 py-1.5 text-xs font-extrabold text-sky-700 transition hover:bg-sky-100 cursor-pointer"
             >
-              <Lightbulb className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Tự suy nghĩ</span>
+              <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Sổ tay bài học</span>
             </button>
-            <button
-              type="button"
-              aria-pressed={feedbackMode === 'instant'}
-              onClick={() => onChangeFeedbackMode('instant')}
-              className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-xl px-3 py-1 text-xs font-extrabold transition cursor-pointer ${
-                feedbackMode === 'instant'
-                  ? 'bg-sky-500 text-white shadow-xs'
-                  : 'text-slate-600 hover:text-slate-800'
-              }`}
-            >
-              <Zap className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Giải thích ngay</span>
-            </button>
-          </div>
+          )}
         </div>
       </div>
 
       {/* Question Card */}
       <div className="rounded-3xl border-2 border-sky-100 bg-white p-4 shadow-sm sm:p-5">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <span
+            className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-extrabold ${
+              SKILL_BADGE_MAP[currentQuestion.type].cls
+            }`}
+          >
+            {SKILL_BADGE_MAP[currentQuestion.type].label}
+          </span>
+          {isExam && (
+            <span className="text-xs font-bold text-slate-400">
+              Đúng: {correctCount}/{currentIndex + (isQuestionDisabled ? 1 : 0)}
+            </span>
+          )}
+        </div>
         {renderQuestion()}
       </div>
 
@@ -378,8 +460,20 @@ export function ExerciseRunner({
           correctCount={correctCount}
           totalQuestions={questions.length}
           missedQuestions={missedQuestions}
+          questions={questions}
+          missedQuestionIds={missedQuestionIds}
+          elapsedSeconds={isExam ? elapsedSeconds : undefined}
+          isExam={isExam}
           onRetry={handleRetry}
           onExit={onExit}
+        />
+      )}
+
+      {/* Quick Study Guide Modal */}
+      {showStudyModal && studyUnit && (
+        <LessonStudyModal
+          unit={studyUnit}
+          onClose={() => setShowStudyModal(false)}
         />
       )}
     </div>

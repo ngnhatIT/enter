@@ -1,14 +1,71 @@
-import { ArrowLeft, CheckCircle2, RotateCcw, Star, Trophy } from 'lucide-react';
+import {
+  ArrowLeft,
+  Award,
+  CheckCircle2,
+  Clock,
+  RotateCcw,
+  Star,
+  Trophy,
+} from 'lucide-react';
 import { calculateStars } from '../engine/storage';
-import type { Question } from '../types/curriculum';
+import type { Question, QuestionType } from '../types/curriculum';
 
 export interface SummaryModalProps {
   title: string;
   correctCount: number;
   totalQuestions: number;
   missedQuestions: Question[];
+  questions?: Question[];
+  missedQuestionIds?: string[];
+  elapsedSeconds?: number;
+  isExam?: boolean;
   onRetry: () => void;
   onExit: () => void;
+}
+
+const SKILL_META: Record<
+  QuestionType,
+  { label: string; colorClass: string }
+> = {
+  'listen-choose': { label: 'Nghe hiểu', colorClass: 'bg-sky-500' },
+  'multiple-choice': { label: 'Từ vựng & Ngữ nghĩa', colorClass: 'bg-amber-500' },
+  'fill-blank': { label: 'Ngữ pháp & Điền từ', colorClass: 'bg-emerald-500' },
+  'order-words': { label: 'Sắp xếp câu', colorClass: 'bg-indigo-500' },
+  'match-pairs': { label: 'Ghép cặp từ', colorClass: 'bg-pink-500' },
+};
+
+function formatDuration(seconds: number): string {
+  const mins = Math.floor(seconds / 60);
+  const secs = seconds % 60;
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+}
+
+function getExamRank(percent: number): {
+  title: string;
+  badgeClass: string;
+} {
+  if (percent >= 90) {
+    return {
+      title: 'Huy chương Vàng • Xuất sắc',
+      badgeClass: 'border-amber-300 bg-amber-100 text-amber-900',
+    };
+  }
+  if (percent >= 75) {
+    return {
+      title: 'Huy chương Bạc • Giỏi',
+      badgeClass: 'border-slate-300 bg-slate-100 text-slate-800',
+    };
+  }
+  if (percent >= 50) {
+    return {
+      title: 'Huy chương Đồng • Khá',
+      badgeClass: 'border-orange-300 bg-orange-100 text-orange-900',
+    };
+  }
+  return {
+    title: 'Chứng nhận Nỗ lực • Cần ôn thêm',
+    badgeClass: 'border-sky-200 bg-sky-50 text-sky-900',
+  };
 }
 
 function getEncouragementMessage(starsEarned: number): string {
@@ -39,19 +96,48 @@ function getCorrectAnswerLabel(question: Question): string {
 
 /**
  * Displays end-of-exercise results with earned stars, score summary,
- * explanations for missed questions, and retry/exit actions.
+ * 5-skill breakdown report, exam rank badge, explanations for missed questions,
+ * and retry/exit actions.
  */
 export function SummaryModal({
   title,
   correctCount,
   totalQuestions,
   missedQuestions,
+  questions,
+  missedQuestionIds,
+  elapsedSeconds,
+  isExam = false,
   onRetry,
   onExit,
 }: SummaryModalProps) {
   const starsEarned = calculateStars(correctCount, totalQuestions);
   const percent =
     totalQuestions > 0 ? Math.round((correctCount / totalQuestions) * 100) : 0;
+  const examRank = getExamRank(percent);
+
+  // Compute per-skill breakdown when full question list is available
+  const missedSet = new Set(
+    missedQuestionIds ?? missedQuestions.map((q) => q.id),
+  );
+  const skillStats = questions
+    ? (Object.keys(SKILL_META) as QuestionType[])
+        .map((type) => {
+          const ofType = questions.filter((q) => q.type === type);
+          if (ofType.length === 0) return null;
+          const correctOfType = ofType.filter((q) => !missedSet.has(q.id)).length;
+          const pct = Math.round((correctOfType / ofType.length) * 100);
+          return {
+            type,
+            label: SKILL_META[type].label,
+            colorClass: SKILL_META[type].colorClass,
+            correct: correctOfType,
+            total: ofType.length,
+            pct,
+          };
+        })
+        .filter((s): s is NonNullable<typeof s> => s !== null)
+    : [];
 
   return (
     <div
@@ -60,7 +146,7 @@ export function SummaryModal({
       aria-labelledby="summary-modal-title"
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs"
     >
-      <div className="w-full max-w-xl rounded-3xl border-4 border-amber-200 bg-white p-6 shadow-2xl sm:p-8">
+      <div className="max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-3xl border-4 border-amber-200 bg-white p-6 shadow-2xl sm:p-8">
         <div className="flex flex-col items-center text-center">
           <div className="mb-3 flex h-16 w-16 items-center justify-center rounded-full bg-amber-100 text-amber-500">
             <Trophy className="h-9 w-9" aria-hidden="true" />
@@ -75,6 +161,15 @@ export function SummaryModal({
           <p className="mt-1 text-base font-bold text-amber-700">
             {getEncouragementMessage(starsEarned)}
           </p>
+
+          {isExam && (
+            <div
+              className={`mt-3 inline-flex items-center gap-1.5 rounded-full border-2 px-4 py-1 text-xs font-extrabold ${examRank.badgeClass}`}
+            >
+              <Award className="h-4 w-4" aria-hidden="true" />
+              <span>{examRank.title}</span>
+            </div>
+          )}
 
           {/* Stars */}
           <div className="mt-4 flex items-center gap-2" aria-label={`Đạt ${starsEarned} trên 3 sao`}>
@@ -98,15 +193,50 @@ export function SummaryModal({
             {starsEarned} / 3 sao
           </p>
 
-          <div className="mt-3 inline-flex items-center gap-2 rounded-2xl bg-sky-50 px-5 py-2.5 text-base font-extrabold text-sky-900">
-            <span>
-              Đúng {correctCount}/{totalQuestions} câu ({percent}%)
-            </span>
+          <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+            <div className="inline-flex items-center gap-2 rounded-2xl bg-sky-50 px-5 py-2.5 text-base font-extrabold text-sky-900">
+              <span>
+                Đúng {correctCount}/{totalQuestions} câu ({percent}%)
+              </span>
+            </div>
+            {typeof elapsedSeconds === 'number' && elapsedSeconds > 0 && (
+              <div className="inline-flex items-center gap-1.5 rounded-2xl bg-indigo-50 px-4 py-2.5 text-sm font-extrabold text-indigo-900">
+                <Clock className="h-4 w-4" aria-hidden="true" />
+                <span>{formatDuration(elapsedSeconds)}</span>
+              </div>
+            )}
           </div>
         </div>
 
+        {/* Skill Breakdown */}
+        {skillStats.length > 0 && (
+          <div className="mt-5 rounded-2xl border-2 border-slate-100 bg-slate-50/70 p-4">
+            <h3 className="text-sm font-extrabold text-slate-700">
+              Phân tích năng lực theo kỹ năng
+            </h3>
+            <div className="mt-3 space-y-2.5">
+              {skillStats.map((stat) => (
+                <div key={stat.type}>
+                  <div className="flex items-center justify-between text-xs font-bold text-slate-700">
+                    <span>{stat.label}</span>
+                    <span>
+                      {stat.correct}/{stat.total} ({stat.pct}%)
+                    </span>
+                  </div>
+                  <div className="mt-1 h-2.5 w-full overflow-hidden rounded-full bg-slate-200">
+                    <div
+                      className={`h-full rounded-full transition-all duration-300 ${stat.colorClass}`}
+                      style={{ width: `${stat.pct}%` }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* Missed questions review */}
-        <div className="mt-6">
+        <div className="mt-5">
           {missedQuestions.length === 0 ? (
             <div className="flex items-center justify-center gap-2 rounded-2xl border-2 border-emerald-200 bg-emerald-50 p-4 text-base font-bold text-emerald-800">
               <CheckCircle2 className="h-5 w-5 shrink-0" aria-hidden="true" />
@@ -117,7 +247,7 @@ export function SummaryModal({
               <h3 className="text-base font-extrabold text-slate-700">
                 Các câu cần nhớ thêm ({missedQuestions.length} câu):
               </h3>
-              <ul className="max-h-60 space-y-3 overflow-y-auto pr-1">
+              <ul className="max-h-56 space-y-3 overflow-y-auto pr-1">
                 {missedQuestions.map((question) => (
                   <li
                     key={question.id}

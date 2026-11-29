@@ -87,13 +87,41 @@ export interface MistakeRecord {
   questionSnapshot?: Question;
 }
 
+export interface LessonVocabItem {
+  word: string;
+  phonetic: string;
+  meaningVi: string;
+  emoji: string;
+  exampleEn: string;
+  exampleVi: string;
+}
+
+export interface LessonGrammarPoint {
+  titleVi: string;
+  formula: string;
+  explanationVi: string;
+  examples: { en: string; vi: string }[];
+}
+
+export interface LessonGuide {
+  unitId: string;
+  objectivesVi: string[];
+  vocab: LessonVocabItem[];
+  grammar: LessonGrammarPoint[];
+  proTips: string[];
+}
+
+export type ExamMode = 'practice' | 'strict';
+
 export interface ActiveExamSession {
   grade: GradeLevel;
   title: string;
+  mode?: ExamMode;
   questions: Question[];
   currentIndex: number;
   correctCount: number;
   missedQuestionIds: string[];
+  elapsedSeconds?: number;
   updatedAt: string;
 }
 

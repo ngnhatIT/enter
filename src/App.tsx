@@ -14,6 +14,7 @@ import {
 } from './engine/storage';
 import type {
   ActiveExamSession,
+  ExamMode,
   FeedbackMode,
   GradeLevel,
   Question,
@@ -23,6 +24,7 @@ import type {
 import { ExerciseRunner } from './components/ExerciseRunner';
 import { GradeSelector } from './components/GradeSelector';
 import { Header } from './components/Header';
+import { LessonStudyModal } from './components/LessonStudyModal';
 import { MistakeReview } from './components/MistakeReview';
 import { ParentDashboard } from './components/ParentDashboard';
 
@@ -33,6 +35,7 @@ export function App() {
   const [selectedGrade, setSelectedGrade] = useState<GradeLevel>(1);
   const [activeView, setActiveView] = useState<AppView>('home');
   const [activeUnit, setActiveUnit] = useState<Unit | null>(null);
+  const [studyingUnit, setStudyingUnit] = useState<Unit | null>(null);
   const [activeUnitQuestions, setActiveUnitQuestions] = useState<Question[]>([]);
   const [runningExam, setRunningExam] = useState<ActiveExamSession | null>(null);
 
@@ -50,19 +53,25 @@ export function App() {
   const handleStartUnit = (unit: Unit) => {
     setRunningExam(null);
     setActiveUnit(unit);
-    setActiveUnitQuestions(generateUnitPracticeQuestions(unit, 12));
+    setActiveUnitQuestions(generateUnitPracticeQuestions(unit, 20));
     setActiveView('exercise');
   };
 
-  const handleStartExam = (grade: GradeLevel, count: 20 | 50 | 150) => {
+  const handleStartExam = (
+    grade: GradeLevel,
+    count: 20 | 50 | 150,
+    mode: ExamMode = 'practice',
+  ) => {
     const questions = generateExamQuestions(grade, count);
     const exam: ActiveExamSession = {
       grade,
       title: `Thi Tổng Hợp Lớp ${grade} (${count} câu)`,
+      mode,
       questions,
       currentIndex: 0,
       correctCount: 0,
       missedQuestionIds: [],
+      elapsedSeconds: 0,
       updatedAt: new Date().toISOString(),
     };
     setProgress((prev) => saveActiveExam(prev, exam));
@@ -127,6 +136,7 @@ export function App() {
             activeExam={progress.activeExams?.[selectedGrade]}
             onSelectGrade={setSelectedGrade}
             onStartUnit={handleStartUnit}
+            onStudyUnit={(unit) => setStudyingUnit(unit)}
             onStartExam={handleStartExam}
             onResumeExam={handleResumeExam}
             onDiscardExam={handleDiscardExam}
@@ -143,8 +153,16 @@ export function App() {
             initialIndex={runningExam.currentIndex}
             initialCorrectCount={runningExam.correctCount}
             initialMissedQuestionIds={runningExam.missedQuestionIds}
+            initialElapsedSeconds={runningExam.elapsedSeconds ?? 0}
+            isExam
+            examMode={runningExam.mode ?? 'practice'}
             exitLabel="Lưu & Thoát"
-            onProgressChange={({ currentIndex, correctCount, missedQuestionIds }) => {
+            onProgressChange={({
+              currentIndex,
+              correctCount,
+              missedQuestionIds,
+              elapsedSeconds,
+            }) => {
               setProgress((prev) => {
                 const current = prev.activeExams?.[runningExam.grade] ?? runningExam;
                 return saveActiveExam(prev, {
@@ -152,6 +170,7 @@ export function App() {
                   currentIndex,
                   correctCount,
                   missedQuestionIds,
+                  elapsedSeconds: elapsedSeconds ?? current.elapsedSeconds,
                   updatedAt: new Date().toISOString(),
                 });
               });
@@ -190,6 +209,7 @@ export function App() {
             key={activeUnit.id}
             title={activeUnit.titleVi}
             questions={activeUnitQuestions}
+            studyUnit={activeUnit}
             feedbackMode={progress.feedbackMode}
             onChangeFeedbackMode={handleChangeFeedbackMode}
             onQuestionResult={(
@@ -251,6 +271,18 @@ export function App() {
           />
         )}
       </main>
+
+      {studyingUnit && (
+        <LessonStudyModal
+          unit={studyingUnit}
+          onStartPractice={() => {
+            const target = studyingUnit;
+            setStudyingUnit(null);
+            handleStartUnit(target);
+          }}
+          onClose={() => setStudyingUnit(null)}
+        />
+      )}
     </div>
   );
 }

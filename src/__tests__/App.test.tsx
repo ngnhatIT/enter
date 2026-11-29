@@ -48,7 +48,7 @@ describe('App integration', () => {
 
     const firstUnit = getUnitsByGrade(1)[0];
     expect(screen.getByText(firstUnit.titleVi)).toBeInTheDocument();
-    expect(screen.getByText(/Câu 1 \/ 12/)).toBeInTheDocument();
+    expect(screen.getByText(/Câu 1 \/ 20/)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /Quay lại/i }));
     expect(screen.getAllByRole('button', { name: /Bắt đầu học/i })).toHaveLength(6);

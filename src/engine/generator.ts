@@ -8,7 +8,8 @@ import type {
   QuestionOption,
   Unit,
 } from '../types/curriculum';
-import { QUESTIONS } from '../data/index';
+import { getUnitsByGrade, QUESTIONS } from '../data/index';
+import { getLessonGuideByUnit, LESSON_GUIDES } from '../data/lessonGuides';
 import {
   ADJ_COMPARISONS,
   COLORS_BANK,
@@ -879,9 +880,338 @@ function genGrade5Question(id: string, rng: () => number, variant: number): { q:
   };
 }
 
+// ---------- Unit-Focused Guide Question Generator ----------
+function cleanVocabLabel(raw: string): string {
+  // Handle "Mother / Mom" or "Go (went)" -> pick primary clean phrase
+  const slashPart = raw.split('/')[0].trim();
+  return slashPart.replace(/\s*\([^)]*\)/g, '').trim();
+}
+
+function genUnitGuideQuestion(
+  id: string,
+  grade: GradeLevel,
+  unitId: string,
+  rng: () => number,
+  variant: number,
+): { q: Question; key: string } | null {
+  const guide = getLessonGuideByUnit(unitId);
+  if (!guide || guide.vocab.length < 4) return null;
+
+  const gradePool = LESSON_GUIDES.filter((g) => Math.floor(Number(g.unitId[1])) === grade)
+    .flatMap((g) => g.vocab);
+
+  const mod = variant % 8;
+
+  // 0: Multiple-choice (Vietnamese -> English word)
+  if (mod === 0) {
+    const target = pickRandom(guide.vocab, rng);
+    const targetWord = cleanVocabLabel(target.word);
+    const distractors = pickDistractors(
+      guide.vocab.length >= 4 ? guide.vocab : gradePool,
+      (v) => cleanVocabLabel(v.word).toLowerCase() === targetWord.toLowerCase(),
+      3,
+      rng,
+    );
+    if (distractors.length < 3) return null;
+
+    const { options, correctOptionId } = buildOptions(
+      { text: targetWord, visual: target.emoji },
+      distractors.map((d) => ({
+        text: cleanVocabLabel(d.word),
+        visual: d.emoji,
+        wrongReason: `"${cleanVocabLabel(d.word)}" có nghĩa là "${d.meaningVi}", không phải "${target.meaningVi}".`,
+      })),
+      rng,
+    );
+
+    return {
+      key: `guide-mc-${unitId}-${targetWord}`,
+      q: {
+        id,
+        grade,
+        unitId,
+        type: 'multiple-choice',
+        promptVi: `Từ nào sau đây có nghĩa là "${target.meaningVi}"?`,
+        visual: target.emoji,
+        audioText: targetWord,
+        hint: `Từ này có phiên âm ${target.phonetic} và ví dụ: "${target.exampleEn}"`,
+        explanation: `"${targetWord}" (${target.phonetic}) nghĩa là "${target.meaningVi}". Ví dụ: ${target.exampleEn}`,
+        memoryTip: `Ghi nhớ qua câu: "${target.exampleEn}" (${target.exampleVi}).`,
+        options,
+        correctOptionId,
+      },
+    };
+  }
+
+  // 1: Listen-choose unit vocab
+  if (mod === 1) {
+    const target = pickRandom(guide.vocab, rng);
+    const targetWord = cleanVocabLabel(target.word);
+    const distractors = pickDistractors(
+      guide.vocab,
+      (v) => cleanVocabLabel(v.word).toLowerCase() === targetWord.toLowerCase(),
+      3,
+      rng,
+    );
+    if (distractors.length < 3) return null;
+
+    const { options, correctOptionId } = buildOptions(
+      { text: targetWord, visual: target.emoji },
+      distractors.map((d) => ({
+        text: cleanVocabLabel(d.word),
+        visual: d.emoji,
+        wrongReason: `Bạn vừa nghe từ "${targetWord}" (${target.meaningVi}), còn "${cleanVocabLabel(d.word)}" nghĩa là "${d.meaningVi}".`,
+      })),
+      rng,
+    );
+
+    return {
+      key: `guide-lc-${unitId}-${targetWord}`,
+      q: {
+        id,
+        grade,
+        unitId,
+        type: 'listen-choose',
+        promptVi: 'Nghe phát âm và chọn từ đúng trong bài học:',
+        audioText: targetWord,
+        hint: `Từ cần tìm có nghĩa là "${target.meaningVi}".`,
+        explanation: `Âm thanh đọc từ "${targetWord}" (${target.meaningVi}).`,
+        memoryTip: `Nhấn loa nghe lại ${targetWord} (${target.phonetic}) nhiều lần để quen tai nhé!`,
+        options,
+        correctOptionId,
+      },
+    };
+  }
+
+  // 2: Fill-blank from unit example sentence
+  if (mod === 2) {
+    const candidates = guide.vocab.filter((v) => {
+      const clean = cleanVocabLabel(v.word).toLowerCase();
+      return (
+        !clean.includes(' ') &&
+        v.exampleEn.toLowerCase().includes(clean)
+      );
+    });
+    if (candidates.length > 0) {
+      const target = pickRandom(candidates, rng);
+      const cleanWord = cleanVocabLabel(target.word);
+      const regex = new RegExp(`\\b${cleanWord}\\b`, 'i');
+      const match = regex.exec(target.exampleEn);
+      if (match) {
+        const matchedText = match[0];
+        const before = target.exampleEn.slice(0, match.index);
+        const after = target.exampleEn.slice(match.index + matchedText.length);
+        const distractors = pickDistractors(
+          guide.vocab,
+          (v) => cleanVocabLabel(v.word).toLowerCase() === cleanWord.toLowerCase(),
+          2,
+          rng,
+        );
+        if (distractors.length >= 2) {
+          const choices = shuffleWithRng(
+            [
+              { id: 'c1', text: matchedText, visual: target.emoji },
+              ...distractors.map((d, idx) => ({
+                id: `c${idx + 2}`,
+                text: cleanVocabLabel(d.word),
+                visual: d.emoji,
+                wrongReason: `"${cleanVocabLabel(d.word)}" nghĩa là "${d.meaningVi}", không phù hợp với nghĩa câu "${target.exampleVi}".`,
+              })),
+            ],
+            rng,
+          );
+          const correctChoiceId = choices.find((c) => c.text === matchedText)!.id;
+          return {
+            key: `guide-fb-${unitId}-${cleanWord}`,
+            q: {
+              id,
+              grade,
+              unitId,
+              type: 'fill-blank',
+              promptVi: `Điền từ đúng để hoàn thành câu: "${target.exampleVi}"`,
+              visual: target.emoji,
+              audioText: target.exampleEn,
+              sentenceParts: [before, after],
+              choices,
+              correctChoiceId,
+              hint: `Từ cần điền có nghĩa là "${target.meaningVi}".`,
+              explanation: `Câu hoàn chỉnh: "${target.exampleEn}" (${target.exampleVi}).`,
+              memoryTip: guide.proTips[0] ?? `Nhớ từ "${cleanWord}" = ${target.meaningVi}.`,
+            },
+          };
+        }
+      }
+    }
+  }
+
+  // 3: Order-words from unit example sentence
+  if (mod === 3) {
+    const sentenceCandidates = guide.vocab.filter((v) => {
+      const words = v.exampleEn.replace(/[.!?]+$/, '').trim().split(/\s+/);
+      return words.length >= 3 && words.length <= 7 && !v.exampleEn.includes('–');
+    });
+    if (sentenceCandidates.length > 0) {
+      const target = pickRandom(sentenceCandidates, rng);
+      const cleanSentence = target.exampleEn.replace(/[.!?]+$/, '').trim();
+      const rawWords = cleanSentence.split(/\s+/);
+      const q: OrderWordsQuestion = {
+        id,
+        grade,
+        unitId,
+        type: 'order-words',
+        promptVi: `Sắp xếp các từ sau thành câu đúng: "${target.exampleVi}"`,
+        visual: target.emoji,
+        audioText: target.exampleEn,
+        words: shuffleWithRng(rawWords, rng),
+        correctSentence: cleanSentence,
+        grammarPattern: guide.grammar[0]?.formula ?? 'Sắp xếp đúng trật tự từ tiếng Anh',
+        hint: `Gợi ý bắt đầu bằng "${rawWords[0]}..."`,
+        explanation: `Câu đúng là "${cleanSentence}" (${target.exampleVi}).`,
+        memoryTip: guide.grammar[0]?.explanationVi ?? 'Đọc nhẩm lại cả câu sau khi xếp xong nhé!',
+      };
+      return { key: `guide-ow-${unitId}-${cleanSentence}`, q };
+    }
+  }
+
+  // 5: Multiple-choice (English word -> Vietnamese meaning)
+  if (mod === 5) {
+    const target = pickRandom(guide.vocab, rng);
+    const targetWord = cleanVocabLabel(target.word);
+    const distractors = pickDistractors(
+      guide.vocab.length >= 4 ? guide.vocab : gradePool,
+      (v) => v.meaningVi.toLowerCase() === target.meaningVi.toLowerCase(),
+      3,
+      rng,
+    );
+    if (distractors.length >= 3) {
+      const { options, correctOptionId } = buildOptions(
+        { text: target.meaningVi, visual: target.emoji },
+        distractors.map((d) => ({
+          text: d.meaningVi,
+          visual: d.emoji,
+          wrongReason: `"${d.meaningVi}" trong tiếng Anh là "${cleanVocabLabel(d.word)}", còn "${targetWord}" nghĩa là "${target.meaningVi}".`,
+        })),
+        rng,
+      );
+      return {
+        key: `guide-envi-${unitId}-${targetWord}`,
+        q: {
+          id,
+          grade,
+          unitId,
+          type: 'multiple-choice',
+          promptVi: `Từ "${targetWord}" (${target.phonetic}) có nghĩa là gì?`,
+          promptEn: targetWord,
+          visual: target.emoji,
+          audioText: targetWord,
+          hint: `Đọc câu ví dụ: "${target.exampleEn}"`,
+          explanation: `"${targetWord}" có nghĩa là "${target.meaningVi}". Ví dụ: ${target.exampleEn}`,
+          memoryTip: `Nhớ hình ảnh ${target.emoji} gắn với "${targetWord}"!`,
+          options,
+          correctOptionId,
+        },
+      };
+    }
+  }
+
+  // 6: Listen-choose full example sentence -> Vietnamese meaning
+  if (mod === 6) {
+    const target = pickRandom(guide.vocab, rng);
+    const distractors = pickDistractors(
+      guide.vocab.length >= 4 ? guide.vocab : gradePool,
+      (v) => v.exampleVi === target.exampleVi,
+      3,
+      rng,
+    );
+    if (distractors.length >= 3) {
+      const { options, correctOptionId } = buildOptions(
+        { text: target.exampleVi, visual: target.emoji },
+        distractors.map((d) => ({
+          text: d.exampleVi,
+          visual: d.emoji,
+          wrongReason: `Câu vừa nghe là "${target.exampleEn}" (${target.exampleVi}).`,
+        })),
+        rng,
+      );
+      return {
+        key: `guide-lcsent-${unitId}-${target.exampleEn}`,
+        q: {
+          id,
+          grade,
+          unitId,
+          type: 'listen-choose',
+          promptVi: 'Nghe câu tiếng Anh và chọn nghĩa tiếng Việt đúng:',
+          audioText: target.exampleEn,
+          hint: `Trong câu có từ khóa "${cleanVocabLabel(target.word)}" (${target.meaningVi}).`,
+          explanation: `Câu vừa nghe là "${target.exampleEn}" — nghĩa là "${target.exampleVi}".`,
+          memoryTip: `Nghe kỹ từ khóa chính trong câu để đoán nghĩa thật nhanh!`,
+          options,
+          correctOptionId,
+        },
+      };
+    }
+  }
+
+  // 7: Order-words from grammar examples
+  if (mod === 7 && guide.grammar.length > 0) {
+    const gramExamples = guide.grammar
+      .flatMap((g) => g.examples)
+      .filter((ex) => {
+        const clean = ex.en.replace(/[.!?]+$/, '').trim();
+        const words = clean.split(/\s+/);
+        return words.length >= 3 && words.length <= 7 && !clean.includes('–') && !clean.includes('→');
+      });
+    if (gramExamples.length > 0) {
+      const ex = pickRandom(gramExamples, rng);
+      const cleanSentence = ex.en.replace(/[.!?]+$/, '').trim();
+      const rawWords = cleanSentence.split(/\s+/);
+      const q: OrderWordsQuestion = {
+        id,
+        grade,
+        unitId,
+        type: 'order-words',
+        promptVi: `Áp dụng mẫu câu bài học để ghép câu: "${ex.vi}"`,
+        audioText: ex.en,
+        words: shuffleWithRng(rawWords, rng),
+        correctSentence: cleanSentence,
+        grammarPattern: guide.grammar[0].formula,
+        hint: `Gợi ý mẫu câu: ${guide.grammar[0].formula}`,
+        explanation: `Câu đúng là "${cleanSentence}" (${ex.vi}).`,
+        memoryTip: guide.grammar[0].explanationVi,
+      };
+      return { key: `guide-gram-ow-${unitId}-${cleanSentence}`, q };
+    }
+  }
+
+  // 4 (and fallback): Match-pairs from unit vocab
+  const picked = shuffleWithRng(guide.vocab, rng).slice(0, 4);
+  const pairs = picked.map((v, idx) => ({
+    id: `p${idx + 1}`,
+    left: cleanVocabLabel(v.word),
+    leftVisual: v.emoji,
+    right: v.meaningVi,
+  }));
+  return {
+    key: `guide-mp-${unitId}-${pairs.map((p) => p.left).sort().join('-')}`,
+    q: {
+      id,
+      grade,
+      unitId,
+      type: 'match-pairs',
+      promptVi: 'Nối từ vựng trong bài với nghĩa tiếng Việt đúng:',
+      audioText: pairs.map((p) => p.left).join(', '),
+      hint: 'Chạm 1 từ tiếng Anh bên trái rồi chạm nghĩa tương ứng bên phải.',
+      explanation: pairs.map((p) => `${p.left} = ${p.right}`).join(', '),
+      memoryTip: guide.proTips[0] ?? 'Đọc to từng từ vừa nối để nhớ sâu hơn!',
+      pairs,
+    },
+  };
+}
+
 /**
  * Generates an exam set of `count` unique questions for `grade`, starting from
- * the curated static curriculum questions and expanding from the 15,000+ pool.
+ * the curated static curriculum questions and expanding from both unit guides
+ * and the 15,000+ procedural pool with balanced question types.
  */
 export function generateExamQuestions(
   grade: GradeLevel,
@@ -896,6 +1226,7 @@ export function generateExamQuestions(
 
   const selected: Question[] = staticForGrade.slice(0, count);
   const seenKeys = new Set<string>(selected.map((q) => q.id));
+  const gradeUnits = getUnitsByGrade(grade);
 
   const genFn =
     grade === 1
@@ -909,15 +1240,23 @@ export function generateExamQuestions(
             : genGrade5Question;
 
   let attempt = 0;
-  const maxAttempts = count * 20;
+  const maxAttempts = count * 25;
 
   while (selected.length < count && attempt < maxAttempts) {
     const id = `gen-g${grade}-${seed}-${attempt}`;
-    const { q, key } = genFn(id, rng, attempt);
+    // Mix 35% unit-guide questions across all 6 units and 65% procedural pool
+    let generated: { q: Question; key: string } | null = null;
+    if (attempt % 3 === 0 && gradeUnits.length > 0) {
+      const targetUnit = gradeUnits[attempt % gradeUnits.length];
+      generated = genUnitGuideQuestion(id, grade, targetUnit.id, rng, attempt);
+    }
+    if (!generated) {
+      generated = genFn(id, rng, attempt);
+    }
     attempt += 1;
-    if (!seenKeys.has(key)) {
-      seenKeys.add(key);
-      selected.push(q);
+    if (!seenKeys.has(generated.key)) {
+      seenKeys.add(generated.key);
+      selected.push(generated.q);
     }
   }
 
@@ -926,12 +1265,12 @@ export function generateExamQuestions(
 
 /**
  * Builds a rich 12-question practice session for a specific Unit by combining
- * its 6 curated questions with 6 freshly generated questions of varied types
- * (multiple-choice, listen-choose, fill-blank, order-words, match-pairs).
+ * its 6 curated questions with 6 freshly generated topic-aligned questions
+ * across all 5 question types.
  */
 export function generateUnitPracticeQuestions(
   unit: Unit,
-  targetCount = 12,
+  targetCount = 20,
   seed = Date.now(),
 ): Question[] {
   const rng = createRng(seed);
@@ -951,11 +1290,15 @@ export function generateUnitPracticeQuestions(
             : genGrade5Question;
 
   let attempt = 0;
-  const maxAttempts = targetCount * 20;
+  const maxAttempts = targetCount * 25;
 
   while (selected.length < targetCount && attempt < maxAttempts) {
     const id = `gen-${unit.id}-${seed}-${attempt}`;
-    const { q, key } = genFn(id, rng, attempt);
+    const guideResult =
+      attempt < targetCount * 2
+        ? genUnitGuideQuestion(id, unit.grade, unit.id, rng, attempt)
+        : null;
+    const { q, key } = guideResult ?? genFn(id, rng, attempt);
     attempt += 1;
     if (!seenKeys.has(key)) {
       seenKeys.add(key);
