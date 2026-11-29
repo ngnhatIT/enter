@@ -78,7 +78,7 @@ export function FillBlankQuestion({
               type="button"
               disabled={isChipDisabled}
               onClick={() => onSubmitAnswer(choice.id)}
-              className={`inline-flex items-center gap-2 rounded-2xl border-2 px-5 py-3 text-lg font-bold shadow-sm transition active:scale-95 disabled:cursor-not-allowed ${chipClass}`}
+              className={`chunky inline-flex min-h-[56px] items-center gap-2 rounded-2xl border-2 px-5 py-3 text-xl font-bold disabled:cursor-not-allowed cursor-pointer ${chipClass}`}
             >
               {choice.visual && <span aria-hidden="true">{choice.visual}</span>}
               <span>{choice.text}</span>

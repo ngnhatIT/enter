@@ -2,13 +2,11 @@ import { useEffect, useState } from 'react';
 import {
   generateExamQuestions,
   generateIoePracticeQuestions,
-  generateUnitPracticeQuestions,
 } from './engine/generator';
 import { recordMasteryAttempt, recordMistake } from './engine/mistakes';
 import {
   clearActiveExam,
   completeExam,
-  completeUnit,
   loadProgress,
   saveActiveExam,
   saveProgress,
@@ -19,20 +17,17 @@ import type {
   FeedbackMode,
   GradeLevel,
   IoeSkillCategory,
-  Question,
-  Unit,
   UserProgress,
 } from './types/curriculum';
 import { ExerciseRunner } from './components/ExerciseRunner';
 import { GradeSelector } from './components/GradeSelector';
 import { Header } from './components/Header';
-import { LessonStudyModal } from './components/LessonStudyModal';
 import { MistakeReview } from './components/MistakeReview';
 import { ParentDashboard } from './components/ParentDashboard';
 
 const GRADE_KEY = 'bhta.selectedGrade';
 
-type AppView = 'home' | 'exercise' | 'exam' | 'mistakes' | 'parent';
+type AppView = 'home' | 'exam' | 'mistakes' | 'parent';
 
 export function App() {
   const [progress, setProgress] = useState<UserProgress>(() => loadProgress());
@@ -45,9 +40,6 @@ export function App() {
     }
   });
   const [activeView, setActiveView] = useState<AppView>('home');
-  const [activeUnit, setActiveUnit] = useState<Unit | null>(null);
-  const [studyingUnit, setStudyingUnit] = useState<Unit | null>(null);
-  const [activeUnitQuestions, setActiveUnitQuestions] = useState<Question[]>([]);
   const [runningExam, setRunningExam] = useState<ActiveExamSession | null>(null);
 
   useEffect(() => {
@@ -59,13 +51,6 @@ export function App() {
       ...prev,
       feedbackMode: mode,
     }));
-  };
-
-  const handleStartUnit = (unit: Unit) => {
-    setRunningExam(null);
-    setActiveUnit(unit);
-    setActiveUnitQuestions(generateUnitPracticeQuestions(unit, 20));
-    setActiveView('exercise');
   };
 
   const handleStartExam = (
@@ -86,7 +71,6 @@ export function App() {
       updatedAt: new Date().toISOString(),
     };
     setProgress((prev) => saveActiveExam(prev, exam));
-    setActiveUnit(null);
     setRunningExam(exam);
     setActiveView('exam');
   };
@@ -120,13 +104,11 @@ export function App() {
       updatedAt: new Date().toISOString(),
     };
     setProgress((prev) => saveActiveExam(prev, exam));
-    setActiveUnit(null);
     setRunningExam(exam);
     setActiveView('exam');
   };
 
   const handleResumeExam = (exam: ActiveExamSession) => {
-    setActiveUnit(null);
     setRunningExam(exam);
     setActiveView('exam');
   };
@@ -136,39 +118,33 @@ export function App() {
   };
 
   const handleExitExercise = () => {
-    setActiveUnit(null);
     setRunningExam(null);
     setActiveView('home');
   };
 
   const handleOpenHome = () => {
-    setActiveUnit(null);
     setRunningExam(null);
     setActiveView('home');
   };
 
   const handleOpenMistakes = () => {
-    setActiveUnit(null);
     setRunningExam(null);
     setActiveView('mistakes');
   };
 
   const handleOpenParent = () => {
-    setActiveUnit(null);
     setRunningExam(null);
     setActiveView('parent');
   };
 
   return (
     <div className="min-h-screen text-slate-800">
-      {activeView !== 'exercise' && activeView !== 'exam' && (
+      {activeView !== 'exam' && (
         <Header
           stars={progress.stars}
           streakDays={progress.streakDays}
-          feedbackMode={progress.feedbackMode}
           mistakeCount={Object.keys(progress.mistakes).length}
           activeView={activeView}
-          onChangeFeedbackMode={handleChangeFeedbackMode}
           onOpenHome={handleOpenHome}
           onOpenMistakes={handleOpenMistakes}
           onOpenParent={handleOpenParent}
@@ -179,7 +155,6 @@ export function App() {
         {activeView === 'home' && (
           <GradeSelector
             selectedGrade={selectedGrade}
-            unitProgress={progress.unitProgress}
             activeExam={progress.activeExams?.[selectedGrade]}
             onSelectGrade={(grade) => {
               setSelectedGrade(grade);
@@ -189,8 +164,6 @@ export function App() {
                 /* storage blocked: grade just won't persist */
               }
             }}
-            onStartUnit={handleStartUnit}
-            onStudyUnit={(unit) => setStudyingUnit(unit)}
             onStartExam={handleStartExam}
             onStartIoePractice={handleStartIoePractice}
             onResumeExam={handleResumeExam}
@@ -259,43 +232,6 @@ export function App() {
           />
         )}
 
-        {activeView === 'exercise' && activeUnit && (
-          <ExerciseRunner
-            key={activeUnit.id}
-            title={activeUnit.titleVi}
-            questions={activeUnitQuestions}
-            studyUnit={activeUnit}
-            feedbackMode={progress.feedbackMode}
-            onChangeFeedbackMode={handleChangeFeedbackMode}
-            onQuestionResult={(
-              questionId,
-              isCorrectWithoutExplanation,
-              lastWrongAnswer,
-            ) => {
-              if (!isCorrectWithoutExplanation) {
-                const snapshot = activeUnitQuestions.find(
-                  (q) => q.id === questionId,
-                );
-                setProgress((prev) => ({
-                  ...prev,
-                  mistakes: recordMistake(
-                    prev.mistakes,
-                    questionId,
-                    lastWrongAnswer ?? '',
-                    snapshot,
-                  ),
-                }));
-              }
-            }}
-            onComplete={({ correctCount, totalQuestions }) => {
-              setProgress((prev) =>
-                completeUnit(prev, activeUnit.id, correctCount, totalQuestions),
-              );
-            }}
-            onExit={handleExitExercise}
-          />
-        )}
-
         {activeView === 'mistakes' && (
           <MistakeReview
             mistakes={progress.mistakes}
@@ -327,17 +263,6 @@ export function App() {
         )}
       </main>
 
-      {studyingUnit && (
-        <LessonStudyModal
-          unit={studyingUnit}
-          onStartPractice={() => {
-            const target = studyingUnit;
-            setStudyingUnit(null);
-            handleStartUnit(target);
-          }}
-          onClose={() => setStudyingUnit(null)}
-        />
-      )}
     </div>
   );
 }

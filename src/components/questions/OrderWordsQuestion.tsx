@@ -122,7 +122,7 @@ export function OrderWordsQuestion({
             type="button"
             disabled={disabled || selectedIndices.length === 0}
             onClick={handleClear}
-            className="inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-sm font-bold text-slate-600 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border-2 border-slate-200 bg-white px-3 text-base font-bold text-slate-600 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
           >
             <RotateCcw className="h-4 w-4" aria-hidden="true" />
             <span>Xóa hết</span>
@@ -144,7 +144,7 @@ export function OrderWordsQuestion({
                 type="button"
                 disabled={disabled}
                 onClick={() => handleRemoveTile(tile.index)}
-                className="rounded-xl border-2 border-sky-400 bg-white px-4 py-2 text-lg font-bold text-sky-900 shadow-sm transition hover:border-rose-300 hover:bg-rose-50 active:scale-95 disabled:cursor-not-allowed cursor-pointer"
+                className="chunky min-h-[52px] rounded-xl border-2 border-sky-400 bg-white px-4 py-2 text-xl font-bold text-sky-900 hover:border-rose-300 hover:bg-rose-50 disabled:cursor-not-allowed cursor-pointer"
               >
                 {tile.word}
               </button>
@@ -175,7 +175,7 @@ export function OrderWordsQuestion({
                   <span
                     key={tile.index}
                     aria-hidden="true"
-                    className="inline-block min-w-14 rounded-xl border-2 border-dashed border-slate-200 bg-slate-100 px-4 py-2 text-lg font-bold text-transparent select-none"
+                    className="inline-block min-h-[52px] min-w-14 rounded-xl border-2 border-dashed border-slate-200 bg-slate-100 px-4 py-2 text-xl font-bold text-transparent select-none"
                   >
                     {tile.word}
                   </span>
@@ -187,7 +187,7 @@ export function OrderWordsQuestion({
                   key={tile.index}
                   type="button"
                   onClick={() => handleAddTile(tile.index)}
-                  className="rounded-xl border-2 border-slate-200 bg-white px-4 py-2 text-lg font-bold text-slate-800 shadow-sm transition hover:border-sky-400 hover:bg-sky-50 active:scale-95 cursor-pointer"
+                  className="chunky min-h-[52px] rounded-xl border-2 border-slate-200 bg-white px-4 py-2 text-xl font-bold text-slate-800 hover:border-sky-400 hover:bg-sky-50 cursor-pointer"
                 >
                   {tile.word}
                 </button>
@@ -202,7 +202,7 @@ export function OrderWordsQuestion({
           )}
 
           {selectedTiles.length > 0 && selectedTiles.length < shuffledTiles.length && (
-            <p className="text-xs font-semibold text-slate-500">
+            <p className="text-sm font-semibold text-slate-500">
               Hãy chọn đủ {shuffledTiles.length} thẻ từ trước khi kiểm tra ({selectedTiles.length}/{shuffledTiles.length}).
             </p>
           )}
@@ -214,7 +214,7 @@ export function OrderWordsQuestion({
                 selectedTiles.length < shuffledTiles.length || alreadyTriedWrong
               }
               onClick={() => onSubmitAnswer(assembledSentence)}
-              className="inline-flex items-center gap-2 rounded-2xl bg-emerald-500 px-6 py-3 text-lg font-extrabold text-white shadow-sm transition hover:bg-emerald-600 active:scale-95 disabled:cursor-not-allowed disabled:bg-slate-300 cursor-pointer"
+              className="chunky inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl bg-emerald-500 px-7 text-lg font-extrabold text-white hover:bg-emerald-600 disabled:cursor-not-allowed disabled:bg-slate-300 cursor-pointer sm:w-auto"
             >
               <Check className="h-5 w-5" aria-hidden="true" />
               <span>Kiểm tra</span>

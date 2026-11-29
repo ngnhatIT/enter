@@ -57,11 +57,11 @@ export function TypeWordQuestion({
 
           {question.maskedWord && (
             <div className="space-y-1">
-              <p className="font-mono text-2xl font-extrabold tracking-widest text-violet-900 sm:text-3xl">
+              <p className="font-mono text-3xl font-extrabold tracking-[0.2em] text-violet-900 sm:text-4xl">
                 {isRevealed ? question.correctWord.split('').join(' ') : question.maskedWord}
               </p>
               {question.meaningVi && (
-                <p className="text-sm font-bold text-slate-600">
+                <p className="text-base font-bold text-slate-600">
                   Nghĩa tiếng Việt: <span className="text-violet-800">{question.meaningVi}</span>
                 </p>
               )}
@@ -107,9 +107,9 @@ export function TypeWordQuestion({
             autoComplete="off"
             autoCapitalize="none"
             spellCheck={false}
-            placeholder="Gõ từ tiếng Anh vào đây..."
+            placeholder={question.maskedWord ? "Gõ chữ còn thiếu" : "Gõ từ vào đây"}
             aria-label="Nhập từ tiếng Anh"
-            className={`w-full rounded-2xl border-2 py-3.5 pl-12 pr-4 text-lg font-extrabold outline-none transition ${
+            className={`min-h-[56px] w-full rounded-2xl border-2 py-3.5 pl-12 pr-4 text-xl font-extrabold outline-none transition ${
               isRevealed
                 ? 'border-emerald-500 bg-emerald-50 text-emerald-900'
                 : hasWrongAttempt
@@ -121,7 +121,7 @@ export function TypeWordQuestion({
         <button
           type="submit"
           disabled={disabled || typedValue.trim().length === 0}
-          className="inline-flex items-center justify-center gap-2 rounded-2xl bg-violet-600 px-6 py-3.5 text-base font-extrabold text-white shadow-sm transition hover:bg-violet-700 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+          className="chunky inline-flex min-h-[56px] items-center justify-center gap-2 rounded-2xl bg-violet-600 px-7 text-lg font-extrabold text-white hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
         >
           <Check className="h-5 w-5" aria-hidden="true" />
           <span>Kiểm tra</span>

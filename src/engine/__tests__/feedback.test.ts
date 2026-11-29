@@ -4,6 +4,7 @@ import type {
   FillBlankQuestion,
   MultipleChoiceQuestion,
   OrderWordsQuestion,
+  TypeWordQuestion,
 } from '../../types/curriculum';
 
 const mcQuestion: MultipleChoiceQuestion = {
@@ -216,4 +217,29 @@ describe('evaluateAttempt', () => {
       expect(explainedResult.memoryTip).toBe(orderWordsQuestion.memoryTip);
     });
   });
+
+  describe('type-word with a masked word', () => {
+    const q: TypeWordQuestion = {
+      id: 'ioe-tw-1',
+      grade: 3,
+      unitId: 'g3-u1',
+      type: 'type-word',
+      promptVi: 'Điền chữ cái còn thiếu',
+      audioText: 'seventeen',
+      hint: '',
+      explanation: '',
+      memoryTip: '',
+      maskedWord: 's e v _ n t e _ n',
+      correctWord: 'seventeen',
+    };
+
+    it('accepts just the missing letters, the whole word, and rejects wrong letters', () => {
+      expect(evaluateAttempt(q, 'ee', 'instant', 1).isCorrect).toBe(true);
+      expect(evaluateAttempt(q, 'e e', 'instant', 1).isCorrect).toBe(true);
+      expect(evaluateAttempt(q, 'Seventeen', 'instant', 1).isCorrect).toBe(true);
+      expect(evaluateAttempt(q, 'e', 'instant', 1).isCorrect).toBe(false);
+      expect(evaluateAttempt(q, 'ae', 'instant', 1).isCorrect).toBe(false);
+    });
+  });
+
 });

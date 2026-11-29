@@ -376,4 +376,35 @@ describe('MistakeReview', () => {
     fireEvent.click(screen.getByRole('button', { name: /Apple/ }));
     expect(onReviewAnswer).toHaveBeenCalledWith('g1-u1-q1', true);
   });
+
+describe('ExerciseRunner exit confirmation', () => {
+  it('exits straight away before any answer, but asks once the child has started', () => {
+    const onExit = vi.fn();
+    const props = {
+      title: 'Bài thử',
+      questions: sampleQuestions,
+      feedbackMode: 'hint-first' as const,
+      onChangeFeedbackMode: vi.fn(),
+      onComplete: vi.fn(),
+      onExit,
+    };
+    const { unmount } = render(<ExerciseRunner {...props} />);
+    fireEvent.click(screen.getByRole('button', { name: /Quay lại/ }));
+    expect(onExit).toHaveBeenCalledTimes(1);
+    unmount();
+
+    render(<ExerciseRunner {...props} />);
+    fireEvent.click(screen.getByRole('button', { name: /Good afternoon/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Quay lại/ }));
+    const ask = screen.getByRole('alertdialog');
+    fireEvent.click(within(ask).getByRole('button', { name: 'Học tiếp' }));
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(onExit).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole('button', { name: /Quay lại/ }));
+    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Thoát ra' }));
+    expect(onExit).toHaveBeenCalledTimes(2);
+  });
+});
+
 });

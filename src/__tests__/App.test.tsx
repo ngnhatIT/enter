@@ -1,7 +1,6 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import App from '../App';
-import { getUnitsByGrade } from '../data/index';
 import { STORAGE_KEY, createDefaultProgress, saveProgress } from '../engine/storage';
 
 vi.mock('../services/speech', () => ({
@@ -15,53 +14,44 @@ describe('App integration', () => {
     vi.clearAllMocks();
   });
 
-  it('renders Grade 1–5 tabs and switches units when selecting another grade', () => {
+  it('renders Grade 1–5 tabs and only offers IOE and comprehensive exam practice', () => {
     render(<App />);
 
     expect(screen.getByText('Bé Học Tiếng Anh')).toBeInTheDocument();
-
     for (let grade = 1; grade <= 5; grade += 1) {
       expect(screen.getByRole('tab', { name: `Lớp ${grade}` })).toBeInTheDocument();
     }
 
-    const grade1Units = getUnitsByGrade(1);
-    for (const unit of grade1Units) {
-      expect(screen.getByText(unit.titleVi)).toBeInTheDocument();
-    }
+    expect(screen.queryByRole('button', { name: /Bài học/ })).not.toBeInTheDocument();
+    expect(screen.getByText(/Luyện Đề Thi IOE Lớp 1/)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('tab', { name: 'Lớp 3' }));
-
-    const grade3Units = getUnitsByGrade(3);
-    for (const unit of grade3Units) {
-      expect(screen.getByText(unit.titleVi)).toBeInTheDocument();
-    }
-    expect(screen.queryByText(grade1Units[0].titleVi)).not.toBeInTheDocument();
+    expect(screen.getByText(/Luyện Đề Thi IOE Lớp 3/)).toBeInTheDocument();
   });
 
-  it('opens ExerciseRunner when starting a unit and allows exiting back home', () => {
+  it('starts a 30-question IOE mock test from the home button and saves it on exit', () => {
     render(<App />);
 
-    const startButtons = screen.getAllByRole('button', { name: /Bắt đầu học/i });
-    expect(startButtons).toHaveLength(6);
+    fireEvent.click(screen.getByRole('button', { name: /Bắt đầu thi thử/i }));
+    expect(screen.getByText(/Câu 1 \/ 30/)).toBeInTheDocument();
 
-    fireEvent.click(startButtons[0]);
-
-    const firstUnit = getUnitsByGrade(1)[0];
-    expect(screen.getByText(firstUnit.titleVi)).toBeInTheDocument();
-    expect(screen.getByText(/Câu 1 \/ 20/)).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: /Quay lại/i }));
-    expect(screen.getAllByRole('button', { name: /Bắt đầu học/i })).toHaveLength(6);
+    fireEvent.click(screen.getByRole('button', { name: /Lưu & Thoát/i }));
+    expect(screen.getByText(/Đang làm dở: Thi Thử IOE Tổng Hợp/)).toBeInTheDocument();
   });
 
   it('toggles feedback mode and navigates to MistakeReview', () => {
     render(<App />);
 
+    // The feedback toggle lives inside the exercise screen, not on the home header.
+    expect(screen.queryByRole('button', { name: /Tự suy nghĩ/i })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Bắt đầu thi thử/i }));
     expect(screen.getByRole('button', { name: /Tự suy nghĩ/i })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Giải thích ngay/i }));
 
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
     expect(saved.feedbackMode).toBe('instant');
+
+    fireEvent.click(screen.getByRole('button', { name: /Lưu & Thoát/i }));
 
     fireEvent.click(screen.getByRole('button', { name: /Câu hay sai/i }));
     expect(screen.getByText('Ôn tập lỗi sai')).toBeInTheDocument();
@@ -116,7 +106,7 @@ describe('App integration', () => {
     fireEvent.click(screen.getByRole('button', { name: /Mở khóa/i }));
 
     expect(screen.getByText(/Xuất tiến độ/i)).toBeInTheDocument();
-    expect(screen.getByText('100%')).toBeInTheDocument();
+    expect(screen.getByText(/Câu cần ôn lại/)).toBeInTheDocument();
     expect(screen.getByText(/Ball/)).toBeInTheDocument();
 
     // Invalid JSON import shows error without wiping progress
@@ -164,6 +154,7 @@ describe('App integration', () => {
   it('launches a 150-question comprehensive exam and supports saving & resuming', () => {
     render(<App />);
 
+    fireEvent.click(screen.getByRole('button', { name: /Thi tổng hợp/i }));
     expect(screen.getByText(/Thi Tổng Hợp Lớp 1/i)).toBeInTheDocument();
     expect(screen.getByText(/15\.000|15,000|biến thể câu hỏi/i)).toBeInTheDocument();
 
@@ -176,4 +167,19 @@ describe('App integration', () => {
     fireEvent.click(screen.getByRole('button', { name: /Làm tiếp ngay/i }));
     expect(screen.getByText(/Câu 1 \/ 150/i)).toBeInTheDocument();
   });
+
+  it('asks before a new test replaces the saved, unfinished one', () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: /Bắt đầu thi thử/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Lưu & Thoát/i }));
+
+    fireEvent.click(screen.getByRole('button', { name: /Thi tổng hợp/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Đề nhanh 20 câu/i }));
+    const ask = screen.getByRole('alertdialog');
+    expect(screen.queryByText(/Câu 1 \/ 20/)).not.toBeInTheDocument();
+
+    fireEvent.click(within(ask).getByRole('button', { name: 'Làm tiếp đề cũ' }));
+    expect(screen.getByText(/Câu 1 \/ 30/)).toBeInTheDocument();
+  });
+
 });

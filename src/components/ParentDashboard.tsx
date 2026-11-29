@@ -8,16 +8,15 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react';
-import { getQuestionById, getUnitsByGrade, UNITS } from '../data/index';
+import { getQuestionById } from '../data/index';
 import { getMistakeQuestionIds } from '../engine/mistakes';
 import {
   exportProgressJson,
   importProgressJson,
   resetProgress,
 } from '../engine/storage';
-import type { GradeLevel, Question, UserProgress } from '../types/curriculum';
+import type { Question, UserProgress } from '../types/curriculum';
 
-const GRADES: GradeLevel[] = [1, 2, 3, 4, 5];
 
 function resolveWrongAnswerDisplay(
   question: Question,
@@ -166,22 +165,6 @@ export function ParentDashboard({
     );
   }
 
-  const completedUnits = Object.values(progress.unitProgress).filter(
-    (entry) => entry.completed,
-  );
-  const totalBestScore = completedUnits.reduce(
-    (sum, entry) => sum + entry.bestScore,
-    0,
-  );
-  const totalQuestionsAttempted = completedUnits.reduce(
-    (sum, entry) => sum + entry.totalQuestions,
-    0,
-  );
-  const overallAccuracy =
-    totalQuestionsAttempted > 0
-      ? Math.round((totalBestScore / totalQuestionsAttempted) * 100)
-      : 0;
-
   const mistakeEntries = getMistakeQuestionIds(progress.mistakes)
     .map((id) => {
       const record = progress.mistakes[id];
@@ -295,59 +278,17 @@ export function ParentDashboard({
             🔥 {progress.streakDays} ngày
           </p>
         </div>
-        <div className="rounded-3xl border-2 border-sky-200 bg-white p-4 text-center shadow-sm">
-          <p className="text-xs font-bold text-slate-500">Bài đã hoàn thành</p>
-          <p className="mt-1 text-2xl font-extrabold text-sky-600">
-            {completedUnits.length}/{UNITS.length}
+        <div className="rounded-3xl border-2 border-rose-200 bg-white p-4 text-center shadow-sm">
+          <p className="text-xs font-bold text-slate-500">Câu cần ôn lại</p>
+          <p className="mt-1 text-2xl font-extrabold text-rose-600">
+            {mistakeEntries.length}
           </p>
         </div>
-        <div className="rounded-3xl border-2 border-emerald-200 bg-white p-4 text-center shadow-sm">
-          <p className="text-xs font-bold text-slate-500">Độ chính xác chung</p>
-          <p className="mt-1 text-2xl font-extrabold text-emerald-600">
-            {overallAccuracy}%
+        <div className="rounded-3xl border-2 border-indigo-200 bg-white p-4 text-center shadow-sm">
+          <p className="text-xs font-bold text-slate-500">Bài thi đang làm dở</p>
+          <p className="mt-1 text-2xl font-extrabold text-indigo-600">
+            {Object.keys(progress.activeExams ?? {}).length}
           </p>
-        </div>
-      </div>
-
-      {/* Grade 1–5 breakdown */}
-      <div className="rounded-3xl border-2 border-slate-200 bg-white p-5 shadow-sm">
-        <h2 className="text-lg font-extrabold text-slate-800">
-          Tiến độ theo từng lớp
-        </h2>
-        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-5">
-          {GRADES.map((grade) => {
-            const gradeUnits = getUnitsByGrade(grade);
-            const completedInGrade = gradeUnits
-              .map((u) => progress.unitProgress[u.id])
-              .filter((p) => p?.completed);
-            const gradeScore = completedInGrade.reduce(
-              (sum, p) => sum + (p?.bestScore ?? 0),
-              0,
-            );
-            const gradeTotal = completedInGrade.reduce(
-              (sum, p) => sum + (p?.totalQuestions ?? 0),
-              0,
-            );
-            const gradeAccuracy =
-              gradeTotal > 0 ? Math.round((gradeScore / gradeTotal) * 100) : 0;
-
-            return (
-              <div
-                key={grade}
-                className="rounded-2xl border-2 border-slate-100 bg-slate-50 p-3 text-center"
-              >
-                <p className="text-sm font-extrabold text-slate-800">
-                  Lớp {grade}
-                </p>
-                <p className="mt-1 text-xs font-bold text-sky-700">
-                  {completedInGrade.length}/{gradeUnits.length} bài
-                </p>
-                <p className="mt-0.5 text-xs font-bold text-emerald-600">
-                  Chính xác: {gradeAccuracy}%
-                </p>
-              </div>
-            );
-          })}
         </div>
       </div>
 

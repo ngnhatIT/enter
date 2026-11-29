@@ -101,7 +101,7 @@ export function MatchPairsQuestion({
     <div className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <span className="inline-flex items-center gap-1 rounded-full bg-purple-100 px-3 py-1 text-xs font-extrabold text-purple-800">
+          <span className="inline-flex items-center gap-1 rounded-full bg-purple-100 px-3 py-1 text-sm font-extrabold text-purple-800">
             <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Nối cặp ({matchedIds.length}/{question.pairs.length})</span>
           </span>
@@ -115,7 +115,7 @@ export function MatchPairsQuestion({
       {mismatchMessage && (
         <div
           role="status"
-          className="rounded-2xl border-2 border-amber-300 bg-amber-50 px-4 py-3 text-sm font-bold text-amber-950 animate-gentle-shake"
+          className="rounded-2xl border-2 border-amber-300 bg-amber-50 px-4 py-3 text-base font-bold text-amber-950 animate-gentle-shake"
         >
           🦉 Gợi ý nối từ: {mismatchMessage}
         </div>
@@ -132,7 +132,7 @@ export function MatchPairsQuestion({
                 type="button"
                 disabled={disabled || isMatched}
                 onClick={() => handleSelectLeft(pair)}
-                className={`flex w-full items-center justify-between gap-2 rounded-2xl border-2 px-3.5 py-3 text-left text-base font-bold shadow-sm transition active:scale-[0.98] disabled:cursor-default cursor-pointer sm:text-lg ${
+                className={`chunky flex min-h-[56px] w-full items-center justify-between gap-2 rounded-2xl border-2 px-3.5 py-3 text-left text-lg font-bold disabled:cursor-default cursor-pointer ${
                   isMatched
                     ? 'border-emerald-400 bg-emerald-50 text-emerald-800'
                     : isSelected
@@ -160,7 +160,7 @@ export function MatchPairsQuestion({
                 type="button"
                 disabled={disabled || isMatched}
                 onClick={() => handleSelectRight(pair)}
-                className={`flex w-full items-center justify-between gap-2 rounded-2xl border-2 px-3.5 py-3 text-left text-base font-bold shadow-sm transition active:scale-[0.98] disabled:cursor-default cursor-pointer sm:text-lg ${
+                className={`chunky flex min-h-[56px] w-full items-center justify-between gap-2 rounded-2xl border-2 px-3.5 py-3 text-left text-lg font-bold disabled:cursor-default cursor-pointer ${
                   isMatched
                     ? 'border-emerald-400 bg-emerald-50 text-emerald-800'
                     : isSelected

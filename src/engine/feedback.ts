@@ -60,8 +60,18 @@ function inspectAnswer(question: Question, answer: string): EvaluationDetails {
     case 'type-word': {
       const normalizedInput = answer.trim().toLowerCase().replace(/\s+/g, ' ');
       const normalizedTarget = question.correctWord.trim().toLowerCase();
+      // "s e v _ n t e e n": the child may type just the missing letters ("e") or the whole word.
+      const missingLetters = question.maskedWord
+        ? question.correctWord
+            .split('')
+            .filter((_, i) => question.maskedWord![i * 2] === '_')
+            .join('')
+            .toLowerCase()
+        : '';
       return {
-        isCorrect: normalizedInput === normalizedTarget,
+        isCorrect:
+          normalizedInput === normalizedTarget ||
+          (missingLetters !== '' && normalizedInput.replace(/\s/g, '') === missingLetters),
         correctAnswerText: question.correctWord,
       };
     }

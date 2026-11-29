@@ -6,6 +6,8 @@ export interface FeedbackCardProps {
   result: FeedbackResult;
   onContinue: () => void;
   onRevealExplanation?: () => void;
+  /** One-line progress cheer shown at checkpoints in long exams. */
+  milestone?: string;
 }
 
 interface ExplanationDetailsProps {
@@ -75,6 +77,7 @@ export function FeedbackCard({
   result,
   onContinue,
   onRevealExplanation,
+  milestone,
 }: FeedbackCardProps) {
   const continueRef = useRef<HTMLButtonElement | null>(null);
   useEffect(() => {
@@ -91,7 +94,7 @@ export function FeedbackCard({
         className="animate-pop-in rounded-3xl border-2 border-amber-300 bg-amber-50 p-5 text-amber-950 shadow-sm"
       >
         <div className="space-y-3">
-          <div className="flex items-center gap-2 text-lg font-extrabold text-amber-900">
+          <div className="flex items-center gap-2 text-xl font-extrabold text-amber-900">
             <span>🦉 Gợi ý của Cú Mèo</span>
           </div>
           <p className="text-base font-bold text-amber-900">
@@ -107,7 +110,7 @@ export function FeedbackCard({
               <button
                 type="button"
                 onClick={onRevealExplanation}
-                className="inline-flex items-center gap-2 rounded-2xl border-2 border-amber-300 bg-white px-4 py-2 text-sm font-bold text-amber-900 transition hover:bg-amber-100 active:scale-95 cursor-pointer"
+                className="chunky inline-flex min-h-[48px] items-center gap-2 rounded-2xl border-2 border-amber-300 bg-white px-5 text-base font-extrabold text-amber-900 hover:bg-amber-100 cursor-pointer"
               >
                 <span>Xem giải thích</span>
               </button>
@@ -133,8 +136,8 @@ export function FeedbackCard({
       <div className="space-y-3">
         {isCorrect ? (
           <>
-            <div className="flex items-center gap-2 text-xl font-extrabold text-emerald-700">
-              <Sparkles className="h-5 w-5" aria-hidden="true" />
+            <div className="flex items-center gap-2 font-['Baloo_2'] text-2xl font-extrabold text-emerald-700 sm:text-3xl">
+              <Sparkles className="h-7 w-7" aria-hidden="true" />
               <span>🎉 Tuyệt vời!</span>
             </div>
             <p className="text-base font-bold text-emerald-900">
@@ -143,7 +146,7 @@ export function FeedbackCard({
           </>
         ) : (
           <>
-            <p className="text-lg font-extrabold text-rose-700">
+            <p className="text-xl font-extrabold text-rose-700">
               {result.messageVi}
             </p>
             {result.wrongReason && (
@@ -169,20 +172,26 @@ export function FeedbackCard({
           accent={isCorrect ? 'correct' : 'explained'}
         />
 
+        {milestone && (
+          <p className="rounded-2xl bg-[var(--highlight)]/40 px-4 py-2.5 text-base font-extrabold text-slate-800">
+            {milestone}
+          </p>
+        )}
+
         {/* Only the action sticks, so a long explanation never hides the question. */}
         <div className="sticky bottom-0 z-10 -mx-5 -mb-5 rounded-b-3xl bg-gradient-to-t from-white via-white/95 to-transparent px-5 pb-4 pt-4">
           <button
             type="button"
             ref={continueRef}
             onClick={onContinue}
-            className={`chunky inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl px-6 py-3 text-lg font-extrabold text-white cursor-pointer sm:w-auto ${
+            className={`chunky inline-flex min-h-[60px] w-full items-center justify-center gap-2 rounded-2xl px-8 py-3 text-xl font-extrabold text-white cursor-pointer sm:w-auto ${
               isCorrect
                 ? 'bg-emerald-500 hover:bg-emerald-600'
                 : 'bg-sky-500 hover:bg-sky-600'
             }`}
           >
             <span>Tiếp tục</span>
-            <ArrowRight className="h-5 w-5" aria-hidden="true" />
+            <ArrowRight className="h-6 w-6" aria-hidden="true" />
           </button>
         </div>
       </div>

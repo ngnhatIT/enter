@@ -10,7 +10,6 @@ import type {
   Question,
   QuestionOption,
   TypeWordQuestion,
-  Unit,
 } from '../types/curriculum';
 import { getUnitsByGrade, QUESTIONS } from '../data/index';
 import {
@@ -1227,7 +1226,7 @@ function maskWordForIoe(word: string, grade: GradeLevel, rng: () => number): str
   const targetBlanks = grade <= 2 ? 1 : Math.min(3, Math.max(1, Math.floor(chars.length / 3)));
   const candidateIndices = chars
     .map((_, idx) => idx)
-    .filter((idx) => idx > 0 && idx < chars.length - 1);
+    .filter((idx) => idx > 0 && idx < chars.length - 1 && /[a-z]/i.test(chars[idx]));
   const picked = shuffleWithRng(
     candidateIndices.length > 0 ? candidateIndices : [1],
     rng,
@@ -1858,50 +1857,4 @@ export function generateExamQuestions(
   }
 
   return shuffleWithRng(selected, rng);
-}
-
-/**
- * Builds a rich 12-question practice session for a specific Unit by combining
- * its 6 curated questions with 6 freshly generated topic-aligned questions
- * across all 5 question types.
- */
-export function generateUnitPracticeQuestions(
-  unit: Unit,
-  targetCount = 20,
-  seed = Date.now(),
-): Question[] {
-  const rng = createRng(seed);
-  const curated = QUESTIONS.filter((q) => q.unitId === unit.id);
-  const selected: Question[] = [...curated];
-  const seenKeys = new Set<string>(selected.map((q) => q.id));
-
-  const genFn =
-    unit.grade === 1
-      ? genGrade1Question
-      : unit.grade === 2
-        ? genGrade2Question
-        : unit.grade === 3
-          ? genGrade3Question
-          : unit.grade === 4
-            ? genGrade4Question
-            : genGrade5Question;
-
-  let attempt = 0;
-  const maxAttempts = targetCount * 25;
-
-  while (selected.length < targetCount && attempt < maxAttempts) {
-    const id = `gen-${unit.id}-${seed}-${attempt}`;
-    const guideResult =
-      attempt < targetCount * 2
-        ? genUnitGuideQuestion(id, unit.grade, unit.id, rng, attempt)
-        : null;
-    const { q, key } = guideResult ?? genFn(id, rng, attempt);
-    attempt += 1;
-    if (!seenKeys.has(key)) {
-      seenKeys.add(key);
-      selected.push({ ...q, unitId: unit.id });
-    }
-  }
-
-  return selected;
 }

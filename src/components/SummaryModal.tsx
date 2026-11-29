@@ -180,9 +180,15 @@ export function SummaryModal({
       )}
       <div className="max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-3xl border-4 border-amber-200 bg-white p-6 shadow-2xl sm:p-8">
         <div className="flex flex-col items-center text-center">
-          <div className="mb-3 flex h-16 w-16 items-center justify-center rounded-full bg-amber-100 text-amber-500">
-            <Trophy className="h-9 w-9" aria-hidden="true" />
-          </div>
+          {starsEarned >= 2 ? (
+            <span className="stamp animate-stamp mb-4 h-24 w-24 text-2xl" aria-hidden="true">
+              {starsEarned >= 3 ? 'Giỏi!' : 'Khen!'}
+            </span>
+          ) : (
+            <div className="mb-3 flex h-16 w-16 items-center justify-center rounded-full bg-amber-100 text-amber-500">
+              <Trophy className="h-9 w-9" aria-hidden="true" />
+            </div>
+          )}
 
           <h2
             id="summary-modal-title"
@@ -196,7 +202,7 @@ export function SummaryModal({
 
           {isExam && (
             <div
-              className={`mt-3 inline-flex items-center gap-1.5 rounded-full border-2 px-4 py-1 text-xs font-extrabold ${examRank.badgeClass}`}
+              className={`mt-3 inline-flex items-center gap-1.5 rounded-full border-2 px-4 py-1 text-sm font-extrabold ${examRank.badgeClass}`}
             >
               <Award className="h-4 w-4" aria-hidden="true" />
               <span>{examRank.title}</span>

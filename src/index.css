@@ -6,9 +6,16 @@
   --grid: #d9e6f8;
   --ink: #1b2a4a;
   --margin-red: #e5484d;
+  --pen: #2f5bea;
+  --highlight: #ffd43b;
+  --stamp: #d6336c;
 }
 
 @layer base {
+  html {
+    font-size: 106.25%; /* 17px: easier for 6–10 year olds to read */
+  }
+
   body {
     font-family: 'Nunito', 'SF Pro Rounded', 'Segoe UI', system-ui, -apple-system, sans-serif;
     background-color: var(--paper);
@@ -61,6 +68,35 @@
   60% { transform: scale(1.02); opacity: 1; }
   100% { transform: scale(1); }
 }
+
+/* Teacher's ink stamp ("Khen!") pressed onto finished work. */
+.stamp {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 3px double var(--stamp);
+  border-radius: 999px;
+  color: var(--stamp);
+  font-family: 'Baloo 2', 'Nunito', system-ui, sans-serif;
+  font-weight: 800;
+  line-height: 1;
+  transform: rotate(-12deg);
+  background: rgb(255 255 255 / 0.85);
+}
+
+@keyframes stamp-press {
+  0% { transform: rotate(-12deg) scale(1.8); opacity: 0; }
+  70% { transform: rotate(-12deg) scale(0.92); opacity: 1; }
+  100% { transform: rotate(-12deg) scale(1); }
+}
+.animate-stamp { animation: stamp-press 0.35s cubic-bezier(.3,1.4,.6,1) both; }
+
+@keyframes nudge {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+/* Only the single "next step" button gets this, to draw the eye. */
+.animate-nudge { animation: nudge 1.6s ease-in-out infinite; }
 
 .animate-gentle-shake { animation: gentle-shake 0.4s ease-in-out; }
 .animate-pop-in { animation: pop-in 0.28s ease-out; }

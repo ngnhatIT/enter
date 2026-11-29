@@ -211,47 +211,6 @@ export function importProgressJson(json: string): UserProgress {
 }
 
 /**
- * Records unit completion, awards newly earned stars without double-counting,
- * and updates study streak and lastStudyDate.
- */
-export function completeUnit(
-  progress: UserProgress,
-  unitId: string,
-  correctCount: number,
-  totalQuestions: number,
-): UserProgress {
-  const now = new Date();
-  const today = getLocalDateString(now);
-  const earnedThisRun = calculateStars(correctCount, totalQuestions);
-  const prevUnit = progress.unitProgress[unitId];
-  const prevStars = prevUnit?.starsEarned ?? 0;
-  const bestStars = Math.max(prevStars, earnedThisRun);
-  const newlyEarnedStars = Math.max(0, bestStars - prevStars);
-
-  return {
-    ...progress,
-    stars: progress.stars + newlyEarnedStars,
-    streakDays: computeNextStreakDays(
-      progress.streakDays,
-      progress.lastStudyDate,
-      today,
-    ),
-    lastStudyDate: today,
-    unitProgress: {
-      ...progress.unitProgress,
-      [unitId]: {
-        unitId,
-        completed: true,
-        starsEarned: bestStars,
-        bestScore: Math.max(prevUnit?.bestScore ?? 0, correctCount),
-        totalQuestions,
-        lastAttemptAt: now.toISOString(),
-      },
-    },
-  };
-}
-
-/**
  * Saves or updates an in-progress resumable exam session for a grade.
  */
 export function saveActiveExam(

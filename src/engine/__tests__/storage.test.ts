@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
-  completeUnit,
+  completeExam,
   createDefaultProgress,
   exportProgressJson,
   importProgressJson,
@@ -136,38 +136,14 @@ describe('storage', () => {
     expect(loadProgress()).toEqual(createDefaultProgress());
   });
 
-  it('completeUnit updates unitProgress, adds newly earned stars only, and updates streak', () => {
-    const initial = createDefaultProgress();
-    const first = completeUnit(initial, 'g1-u1', 4, 5);
-
-    expect(first.unitProgress['g1-u1']).toBeDefined();
-    expect(first.unitProgress['g1-u1'].completed).toBe(true);
-    expect(first.unitProgress['g1-u1'].bestScore).toBe(4);
-    expect(first.unitProgress['g1-u1'].totalQuestions).toBe(5);
-    expect(first.unitProgress['g1-u1'].starsEarned).toBeGreaterThan(0);
-    expect(first.stars).toBe(first.unitProgress['g1-u1'].starsEarned);
+  it('completeExam awards stars and starts a streak', () => {
+    const first = completeExam(createDefaultProgress(), 1, 5, 5);
+    expect(first.stars).toBe(3);
     expect(first.streakDays).toBe(1);
     expect(first.lastStudyDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-
-    // Replay same unit with lower score: stars should not decrease or double-count
-    const lowerReplay = completeUnit(first, 'g1-u1', 2, 5);
-    expect(lowerReplay.unitProgress['g1-u1'].bestScore).toBe(4);
-    expect(lowerReplay.unitProgress['g1-u1'].starsEarned).toBe(
-      first.unitProgress['g1-u1'].starsEarned,
-    );
-    expect(lowerReplay.stars).toBe(first.stars);
-
-    // Replay same unit with higher score (5/5 -> 3 stars if previously 2 or same if already 3)
-    const twoStars = completeUnit(createDefaultProgress(), 'g1-u2', 3, 5);
-    expect(twoStars.unitProgress['g1-u2'].starsEarned).toBe(2);
-    expect(twoStars.stars).toBe(2);
-
-    const upgraded = completeUnit(twoStars, 'g1-u2', 5, 5);
-    expect(upgraded.unitProgress['g1-u2'].starsEarned).toBe(3);
-    expect(upgraded.stars).toBe(3);
   });
 
-  it('completeUnit increments streak on consecutive days and resets after a gap', () => {
+  it('completeExam increments streak on consecutive days and resets after a gap', () => {
     const yesterday = new Date();
     yesterday.setDate(yesterday.getDate() - 1);
     const yesterdayStr = `${yesterday.getFullYear()}-${String(
@@ -178,7 +154,7 @@ describe('storage', () => {
     consecutiveBase.streakDays = 4;
     consecutiveBase.lastStudyDate = yesterdayStr;
 
-    const consecutiveResult = completeUnit(consecutiveBase, 'g1-u1', 5, 5);
+    const consecutiveResult = completeExam(consecutiveBase, 1, 5, 5);
     expect(consecutiveResult.streakDays).toBe(5);
 
     const twoDaysAgo = new Date();
@@ -191,7 +167,7 @@ describe('storage', () => {
     gapBase.streakDays = 4;
     gapBase.lastStudyDate = oldStr;
 
-    const gapResult = completeUnit(gapBase, 'g1-u1', 5, 5);
+    const gapResult = completeExam(gapBase, 1, 5, 5);
     expect(gapResult.streakDays).toBe(1);
   });
 });

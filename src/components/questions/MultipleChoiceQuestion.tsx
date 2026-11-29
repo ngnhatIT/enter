@@ -83,10 +83,10 @@ export function MultipleChoiceQuestion({
                 type="button"
                 disabled={isOptionDisabled}
                 onClick={() => onSubmitAnswer(option.id)}
-                className={`flex flex-1 items-center gap-3 chunky min-h-[56px] rounded-2xl border-2 px-3.5 py-3 text-left text-lg font-bold disabled:cursor-not-allowed sm:text-xl ${cardClass}`}
+                className={`flex flex-1 items-center gap-3 chunky min-h-[60px] rounded-2xl border-2 px-3.5 py-3 text-left text-lg font-bold disabled:cursor-not-allowed sm:text-xl ${cardClass}`}
               >
                 <span
-                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-base font-extrabold ${
+                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-lg font-extrabold ${
                     isSelectedCorrect
                       ? 'bg-emerald-500 text-white'
                       : isTriedWrong
@@ -105,7 +105,7 @@ export function MultipleChoiceQuestion({
                 type="button"
                 aria-label={`Nghe lựa chọn ${OPTION_LABELS[index] ?? index + 1}`}
                 onClick={() => speakEnglish(option.text)}
-                className="chunky flex min-h-[56px] min-w-[52px] items-center justify-center rounded-2xl border-2 border-slate-200 bg-white px-3.5 text-sky-600 transition hover:border-sky-300 hover:bg-sky-50 active:scale-95 cursor-pointer"
+                className="chunky flex min-h-[60px] min-w-[56px] items-center justify-center rounded-2xl border-2 border-slate-200 bg-white px-3.5 text-sky-600 transition hover:border-sky-300 hover:bg-sky-50 active:scale-95 cursor-pointer"
                 title="Nghe phát âm"
               >
                 <Volume2 className="h-5 w-5" aria-hidden="true" />

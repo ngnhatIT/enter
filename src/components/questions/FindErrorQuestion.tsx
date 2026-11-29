@@ -57,9 +57,9 @@ export function FindErrorQuestion({
                 type="button"
                 disabled={disabled || isTriedWrong}
                 onClick={() => onSubmitAnswer(optId)}
-                className={`mx-0.5 inline-flex items-baseline gap-1 rounded-lg px-2 py-0.5 font-extrabold transition cursor-pointer disabled:cursor-not-allowed ${badgeCls}`}
+                className={`mx-0.5 my-0.5 inline-flex min-h-[44px] items-center gap-1 rounded-lg px-2 py-0.5 font-extrabold transition cursor-pointer disabled:cursor-not-allowed ${badgeCls}`}
               >
-                <span className="text-xs font-black uppercase text-slate-500">
+                <span className="text-sm font-black uppercase text-slate-500">
                   ({optId})
                 </span>
                 <span>{seg.text}</span>
@@ -93,9 +93,9 @@ export function FindErrorQuestion({
               type="button"
               disabled={isOptionDisabled}
               onClick={() => onSubmitAnswer(option.id)}
-              className={`flex items-center gap-3 rounded-2xl border-2 px-4 py-3 text-left text-base font-bold shadow-sm transition active:scale-95 disabled:cursor-not-allowed cursor-pointer ${cardClass}`}
+              className={`chunky flex min-h-[60px] items-center gap-3 rounded-2xl border-2 px-4 py-3 text-left text-lg font-bold disabled:cursor-not-allowed cursor-pointer ${cardClass}`}
             >
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-sm font-extrabold uppercase text-slate-700">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-100 text-lg font-extrabold uppercase text-sky-700">
                 {option.id}
               </span>
               <span className="underline decoration-2 underline-offset-4">
