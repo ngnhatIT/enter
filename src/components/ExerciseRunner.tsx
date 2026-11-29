@@ -273,7 +273,7 @@ export function ExerciseRunner({
               }`}
             >
               <Lightbulb className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Gợi ý trước</span>
+              <span>Tự suy nghĩ</span>
             </button>
             <button
               type="button"

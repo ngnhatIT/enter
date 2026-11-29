@@ -235,10 +235,10 @@ describe('ExerciseRunner', () => {
       missedQuestionIds: ['q2'],
     });
 
-    // SummaryModal is shown (1/2 = 50% -> 1 star)
+    // SummaryModal is shown (1/2 = 50% -> 2 stars)
     const dialog = screen.getByRole('dialog');
     expect(dialog).toBeInTheDocument();
-    expect(within(dialog).getByText(/1 \/ 3 sao/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/2 \/ 3 sao/)).toBeInTheDocument();
     expect(within(dialog).getByText(/1\/2/)).toBeInTheDocument();
     expect(
       within(dialog).getByText('"My name is" dùng để giới thiệu tên.'),
@@ -265,12 +265,12 @@ describe('ExerciseRunner', () => {
 });
 
 describe('SummaryModal', () => {
-  it('awards 3 stars for >= 85%, 2 stars for >= 60%, and 1 star otherwise', () => {
+  it('awards 3 stars for >= 80%, 2 stars for >= 50%, 1 star for > 0%, and 0 stars for <= 0', () => {
     const { rerender } = render(
       <SummaryModal
         title="Bài 1"
-        correctCount={6}
-        totalQuestions={7}
+        correctCount={4}
+        totalQuestions={5}
         missedQuestions={[]}
         onRetry={vi.fn()}
         onExit={vi.fn()}
@@ -281,8 +281,8 @@ describe('SummaryModal', () => {
     rerender(
       <SummaryModal
         title="Bài 1"
-        correctCount={3}
-        totalQuestions={5}
+        correctCount={1}
+        totalQuestions={2}
         missedQuestions={[]}
         onRetry={vi.fn()}
         onExit={vi.fn()}
@@ -301,6 +301,18 @@ describe('SummaryModal', () => {
       />,
     );
     expect(screen.getByText(/1 \/ 3 sao/)).toBeInTheDocument();
+
+    rerender(
+      <SummaryModal
+        title="Bài 1"
+        correctCount={0}
+        totalQuestions={5}
+        missedQuestions={[]}
+        onRetry={vi.fn()}
+        onExit={vi.fn()}
+      />,
+    );
+    expect(screen.getByText(/0 \/ 3 sao/)).toBeInTheDocument();
   });
 });
 

@@ -348,7 +348,7 @@ describe('Question UI Components', () => {
       expect(
         screen.getByText('"Good morning" dùng để chào nhau vào buổi sáng.'),
       ).toBeInTheDocument();
-      expect(screen.getByText(/💡 Mẹo nhớ/)).toBeInTheDocument();
+      expect(screen.getByText('Mẹo nhớ')).toBeInTheDocument();
       expect(
         screen.getByText('Morning (sáng) -> Afternoon (chiều)!'),
       ).toBeInTheDocument();

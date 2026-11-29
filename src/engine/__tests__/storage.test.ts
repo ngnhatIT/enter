@@ -83,6 +83,47 @@ describe('storage', () => {
         }),
       ),
     ).toThrow();
+    expect(() =>
+      importProgressJson(
+        JSON.stringify({
+          stars: 0,
+          streakDays: 0,
+          lastStudyDate: null,
+          feedbackMode: 'hint-first',
+          unitProgress: {
+            'g1-u1': {
+              unitId: 'g1-u1',
+              completed: true,
+              starsEarned: -1,
+              bestScore: 5,
+              totalQuestions: 6,
+              lastAttemptAt: '2026-11-29T10:00:00.000Z',
+            },
+          },
+          mistakes: {},
+        }),
+      ),
+    ).toThrow();
+    expect(() =>
+      importProgressJson(
+        JSON.stringify({
+          stars: 0,
+          streakDays: 0,
+          lastStudyDate: null,
+          feedbackMode: 'hint-first',
+          unitProgress: {},
+          mistakes: {
+            'g1-u1-q1': {
+              questionId: 'g1-u1-q1',
+              wrongCount: -2,
+              lastWrongAnswer: 'b',
+              correctStreak: -1,
+              lastAttemptAt: '2026-11-29T10:00:00.000Z',
+            },
+          },
+        }),
+      ),
+    ).toThrow();
   });
 
   it('resets progress in localStorage and returns default progress', () => {

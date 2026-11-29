@@ -6,10 +6,10 @@ const GRADES: GradeLevel[] = [1, 2, 3, 4, 5];
 
 const GRADE_DESCRIPTIONS: Record<GradeLevel, string> = {
   1: 'Làm quen bảng chữ cái, màu sắc, số đếm và gia đình.',
-  2: 'Khám phá động vật, lớp học, đồ ăn và hoạt động hằng ngày.',
-  3: 'Mở rộng giao tiếp, thời tiết, trang phục và sở thích.',
-  4: 'Thực hành thì hiện tại tiếp diễn, môn học và nghề nghiệp.',
-  5: 'Chinh phục thì quá khứ, tương lai, du lịch và viết câu.',
+  2: 'Khám phá động vật, đồ dùng học tập, đồ ăn và bộ phận cơ thể.',
+  3: 'Thực hành chào hỏi, trường học, bạn bè và thời tiết.',
+  4: 'Học thói quen hằng ngày, sở thích, khả năng và các tháng.',
+  5: 'Chinh phục thì quá khứ đơn, so sánh, dự định tương lai và sức khỏe.',
 };
 
 export interface GradeSelectorProps {

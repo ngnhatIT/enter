@@ -58,7 +58,7 @@ function ExplanationDetails({ result, accent }: ExplanationDetailsProps) {
         <div className="rounded-2xl border border-amber-200 bg-amber-50/90 p-3.5 text-base font-semibold text-amber-950">
           <div className="mb-1 flex items-center gap-1.5 text-sm font-extrabold text-amber-800">
             <Lightbulb className="h-4 w-4" aria-hidden="true" />
-            <span>💡 Mẹo nhớ</span>
+            <span>Mẹo nhớ</span>
           </div>
           <p>{result.memoryTip}</p>
         </div>

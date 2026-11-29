@@ -129,4 +129,35 @@ describe('App integration', () => {
     expect(afterInvalid.stars).toBe(5);
     expect(afterInvalid.unitProgress['g1-u1'].completed).toBe(true);
   });
+
+  it('resolves stored option IDs to option text in ParentDashboard mistakes', () => {
+    const seededProgress = {
+      ...createDefaultProgress(),
+      mistakes: {
+        'g1-u1-q1': {
+          questionId: 'g1-u1-q1',
+          wrongCount: 1,
+          lastWrongAnswer: 'b',
+          correctStreak: 0,
+          lastAttemptAt: '2026-11-29T10:00:00.000Z',
+        },
+      },
+    };
+    saveProgress(seededProgress);
+
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: /Góc phụ huynh/i }));
+
+    const mathPrompt = screen.getByText(/\d+\s*\+\s*\d+\s*=\s*\?/);
+    const match = /(\d+)\s*\+\s*(\d+)\s*=\s*\?/.exec(mathPrompt.textContent || '');
+    expect(match).not.toBeNull();
+    const expectedSum = Number(match![1]) + Number(match![2]);
+
+    fireEvent.change(screen.getByLabelText(/Đáp án phép tính/i), {
+      target: { value: String(expectedSum) },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Mở khóa/i }));
+
+    expect(screen.getByText(/Đáp án bé đã chọn: Ball/)).toBeInTheDocument();
+  });
 });

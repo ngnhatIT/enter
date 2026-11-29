@@ -6,7 +6,7 @@ export function isSpeechSupported(): boolean {
   return (
     typeof window !== 'undefined' &&
     'speechSynthesis' in window &&
-    window.speechSynthesis !== undefined &&
+    window.speechSynthesis != null &&
     typeof SpeechSynthesisUtterance !== 'undefined'
   );
 }

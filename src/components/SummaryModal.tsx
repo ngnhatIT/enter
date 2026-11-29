@@ -1,4 +1,5 @@
 import { ArrowLeft, CheckCircle2, RotateCcw, Star, Trophy } from 'lucide-react';
+import { calculateStars } from '../engine/storage';
 import type { Question } from '../types/curriculum';
 
 export interface SummaryModalProps {
@@ -8,17 +9,6 @@ export interface SummaryModalProps {
   missedQuestions: Question[];
   onRetry: () => void;
   onExit: () => void;
-}
-
-function calculateSummaryStars(
-  correctCount: number,
-  totalQuestions: number,
-): number {
-  if (totalQuestions <= 0) return 0;
-  const ratio = correctCount / totalQuestions;
-  if (ratio >= 0.85) return 3;
-  if (ratio >= 0.6) return 2;
-  return 1;
 }
 
 function getEncouragementMessage(starsEarned: number): string {
@@ -57,7 +47,7 @@ export function SummaryModal({
   onRetry,
   onExit,
 }: SummaryModalProps) {
-  const starsEarned = calculateSummaryStars(correctCount, totalQuestions);
+  const starsEarned = calculateStars(correctCount, totalQuestions);
   const percent =
     totalQuestions > 0 ? Math.round((correctCount / totalQuestions) * 100) : 0;
 

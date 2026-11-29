@@ -19,10 +19,13 @@ function isValidUnitProgressEntry(value: unknown): value is UnitProgress {
     typeof value.completed === 'boolean' &&
     typeof value.starsEarned === 'number' &&
     Number.isFinite(value.starsEarned) &&
+    value.starsEarned >= 0 &&
     typeof value.bestScore === 'number' &&
     Number.isFinite(value.bestScore) &&
+    value.bestScore >= 0 &&
     typeof value.totalQuestions === 'number' &&
     Number.isFinite(value.totalQuestions) &&
+    value.totalQuestions >= 0 &&
     typeof value.lastAttemptAt === 'string'
   );
 }
@@ -33,9 +36,11 @@ function isValidMistakeEntry(value: unknown): value is MistakeRecord {
     typeof value.questionId === 'string' &&
     typeof value.wrongCount === 'number' &&
     Number.isFinite(value.wrongCount) &&
+    value.wrongCount >= 0 &&
     typeof value.lastWrongAnswer === 'string' &&
     typeof value.correctStreak === 'number' &&
     Number.isFinite(value.correctStreak) &&
+    value.correctStreak >= 0 &&
     typeof value.lastAttemptAt === 'string'
   );
 }
@@ -114,7 +119,13 @@ function computeNextStreakDays(
   return 1;
 }
 
-function calculateStars(correctCount: number, totalQuestions: number): number {
+/**
+ * Calculates earned stars (0–3) from correct count and total questions.
+ */
+export function calculateStars(
+  correctCount: number,
+  totalQuestions: number,
+): number {
   if (totalQuestions <= 0 || correctCount <= 0) return 0;
   const ratio = correctCount / totalQuestions;
   if (ratio >= 0.8) return 3;

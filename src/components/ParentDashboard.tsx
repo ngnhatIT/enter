@@ -15,9 +15,36 @@ import {
   importProgressJson,
   resetProgress,
 } from '../engine/storage';
-import type { GradeLevel, UserProgress } from '../types/curriculum';
+import type { GradeLevel, Question, UserProgress } from '../types/curriculum';
 
 const GRADES: GradeLevel[] = [1, 2, 3, 4, 5];
+
+function resolveWrongAnswerDisplay(
+  question: Question,
+  lastWrongAnswer: string,
+): { text: string; wrongReason?: string } {
+  switch (question.type) {
+    case 'multiple-choice':
+    case 'listen-choose': {
+      const matched = question.options.find((opt) => opt.id === lastWrongAnswer);
+      if (matched) {
+        return { text: matched.text, wrongReason: matched.wrongReason };
+      }
+      return { text: lastWrongAnswer };
+    }
+    case 'fill-blank': {
+      const matched = question.choices.find(
+        (choice) => choice.id === lastWrongAnswer,
+      );
+      if (matched) {
+        return { text: matched.text, wrongReason: matched.wrongReason };
+      }
+      return { text: lastWrongAnswer };
+    }
+    case 'order-words':
+      return { text: lastWrongAnswer };
+  }
+}
 
 function generateMathChallenge(): { left: number; right: number } {
   const left = 4 + Math.floor(Math.random() * 6);
@@ -178,7 +205,7 @@ export function ParentDashboard({
       anchor.href = url;
       anchor.download = 'be-hoc-tieng-anh-tien-do.json';
       anchor.click();
-      URL.revokeObjectURL(url);
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch {
       // Fallback for environments without Blob URL support; JSON is shown in textarea.
     }
@@ -220,6 +247,7 @@ export function ParentDashboard({
       setImportText(content);
     };
     reader.readAsText(file);
+    event.target.value = '';
   };
 
   const handleConfirmReset = () => {
@@ -344,11 +372,18 @@ export function ParentDashboard({
                     Sai {record.wrongCount} lần
                   </span>
                 </div>
-                {record.lastWrongAnswer && (
-                  <p className="mt-1 text-xs font-bold text-rose-600">
-                    Đáp án bé đã chọn: {record.lastWrongAnswer}
-                  </p>
-                )}
+                {record.lastWrongAnswer && (() => {
+                  const resolved = resolveWrongAnswerDisplay(
+                    question,
+                    record.lastWrongAnswer,
+                  );
+                  return (
+                    <p className="mt-1 text-xs font-bold text-rose-600">
+                      Đáp án bé đã chọn: {resolved.text}
+                      {resolved.wrongReason ? ` — ${resolved.wrongReason}` : ''}
+                    </p>
+                  );
+                })()}
                 <p className="mt-1.5 text-xs font-medium text-slate-700">
                   💡 Giải thích để phụ huynh hướng dẫn bé: {question.explanation}
                 </p>

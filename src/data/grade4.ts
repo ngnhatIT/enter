@@ -306,7 +306,7 @@ export const grade4Questions: Question[] = [
     grade: 4,
     unitId: 'g4-u2',
     type: 'order-words',
-    promptVi: 'Sắp xếp thành câu: "Bạn thích làm gì vào thời gian rảnh?"',
+    promptVi: 'Sắp xếp các từ sau thành câu hỏi: "Sở thích của bạn là gì?"',
     audioText: 'What is your hobby?',
     hint: 'Câu hỏi ngắn gồm 4 từ, bắt đầu bằng "What".',
     explanation: '"What is your hobby?" dùng để hỏi sở thích của bạn là gì.',

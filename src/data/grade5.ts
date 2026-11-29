@@ -310,7 +310,7 @@ export const grade5Questions: Question[] = [
     grade: 5,
     unitId: 'g5-u2',
     type: 'fill-blank',
-    promptVi: 'Điền từ đúng cho tính từ bất quy tắc: "Môn Tiếng Anh hay hơn..." -> So sánh hơn của "good" là gì?',
+    promptVi: 'Chọn dạng so sánh hơn đúng: "Hôm nay tốt hơn hôm qua."',
     visual: '⭐',
     audioText: 'Today is better than yesterday',
     hint: '"Good" không thêm "-er" thành "gooder", mà biến thành một từ bắt đầu bằng B.',

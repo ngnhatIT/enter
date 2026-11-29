@@ -58,7 +58,7 @@ export function Header({
             aria-label={`Tổng số sao: ${stars}`}
           >
             <Star className="h-4 w-4 fill-amber-400 text-amber-500" aria-hidden="true" />
-            <span>⭐ {stars}</span>
+            <span>{stars}</span>
           </div>
 
           <div
@@ -66,7 +66,7 @@ export function Header({
             aria-label={`Chuỗi ngày học: ${streakDays} ngày`}
           >
             <Flame className="h-4 w-4 fill-orange-400 text-orange-500" aria-hidden="true" />
-            <span>🔥 {streakDays} ngày</span>
+            <span>{streakDays} ngày</span>
           </div>
 
           <div
