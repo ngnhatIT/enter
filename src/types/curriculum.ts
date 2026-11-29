@@ -69,6 +69,17 @@ export interface MistakeRecord {
   lastWrongAnswer: string;
   correctStreak: number;
   lastAttemptAt: string;
+  questionSnapshot?: Question;
+}
+
+export interface ActiveExamSession {
+  grade: GradeLevel;
+  title: string;
+  questions: Question[];
+  currentIndex: number;
+  correctCount: number;
+  missedQuestionIds: string[];
+  updatedAt: string;
 }
 
 export interface UnitProgress {
@@ -87,4 +98,5 @@ export interface UserProgress {
   feedbackMode: FeedbackMode;
   unitProgress: Record<string, UnitProgress>;
   mistakes: Record<string, MistakeRecord>;
+  activeExams?: Record<number, ActiveExamSession>;
 }

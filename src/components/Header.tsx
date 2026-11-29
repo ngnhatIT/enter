@@ -6,7 +6,7 @@ export interface HeaderProps {
   streakDays: number;
   feedbackMode: FeedbackMode;
   mistakeCount: number;
-  activeView: 'home' | 'exercise' | 'mistakes' | 'parent';
+  activeView: 'home' | 'exercise' | 'exam' | 'mistakes' | 'parent';
   onChangeFeedbackMode: (mode: FeedbackMode) => void;
   onOpenHome: () => void;
   onOpenMistakes: () => void;

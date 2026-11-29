@@ -46,7 +46,7 @@ export function MistakeReview({
   const mistakeItems: MistakeItem[] = getMistakeQuestionIds(mistakes)
     .map((questionId) => {
       const record = mistakes[questionId];
-      const question = getQuestionById(questionId);
+      const question = getQuestionById(questionId) ?? record?.questionSnapshot;
       if (!record || !question) return null;
       const unit = UNITS.find((u) => u.id === question.unitId);
       return { record, question, unit };

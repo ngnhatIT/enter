@@ -160,4 +160,20 @@ describe('App integration', () => {
 
     expect(screen.getByText(/Đáp án bé đã chọn: Ball/)).toBeInTheDocument();
   });
+
+  it('launches a 150-question comprehensive exam and supports saving & resuming', () => {
+    render(<App />);
+
+    expect(screen.getByText(/Thi Tổng Hợp Lớp 1/i)).toBeInTheDocument();
+    expect(screen.getByText(/15\.000|15,000|biến thể câu hỏi/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Thử thách 150 câu/i }));
+    expect(screen.getByText(/Câu 1 \/ 150/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Lưu & Thoát/i }));
+    expect(screen.getByText(/Đang làm dở: Thi Tổng Hợp Lớp 1 \(150 câu\)/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Làm tiếp ngay/i }));
+    expect(screen.getByText(/Câu 1 \/ 150/i)).toBeInTheDocument();
+  });
 });

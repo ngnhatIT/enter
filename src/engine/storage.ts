@@ -1,4 +1,6 @@
 import type {
+  ActiveExamSession,
+  GradeLevel,
   MistakeRecord,
   UnitProgress,
   UserProgress,
@@ -82,6 +84,10 @@ function isValidUserProgress(data: unknown): data is UserProgress {
   const mistakeEntriesValid = Object.values(data.mistakes).every(
     isValidMistakeEntry,
   );
+
+  if (data.activeExams !== undefined && !isPlainObject(data.activeExams)) {
+    return false;
+  }
 
   return unitEntriesValid && mistakeEntriesValid;
 }
@@ -242,5 +248,64 @@ export function completeUnit(
         lastAttemptAt: now.toISOString(),
       },
     },
+  };
+}
+
+/**
+ * Saves or updates an in-progress resumable exam session for a grade.
+ */
+export function saveActiveExam(
+  progress: UserProgress,
+  exam: ActiveExamSession,
+): UserProgress {
+  return {
+    ...progress,
+    activeExams: {
+      ...(progress.activeExams ?? {}),
+      [exam.grade]: exam,
+    },
+  };
+}
+
+/**
+ * Clears any saved in-progress exam session for a grade.
+ */
+export function clearActiveExam(
+  progress: UserProgress,
+  grade: GradeLevel,
+): UserProgress {
+  if (!progress.activeExams?.[grade]) {
+    return progress;
+  }
+  const { [grade]: _removed, ...rest } = progress.activeExams;
+  return {
+    ...progress,
+    activeExams: rest,
+  };
+}
+
+/**
+ * Records exam completion (awards stars, updates streak) and clears the active exam for that grade.
+ */
+export function completeExam(
+  progress: UserProgress,
+  grade: GradeLevel,
+  correctCount: number,
+  totalQuestions: number,
+): UserProgress {
+  const now = new Date();
+  const today = getLocalDateString(now);
+  const earnedStars = calculateStars(correctCount, totalQuestions);
+  const cleared = clearActiveExam(progress, grade);
+
+  return {
+    ...cleared,
+    stars: cleared.stars + earnedStars,
+    streakDays: computeNextStreakDays(
+      cleared.streakDays,
+      cleared.lastStudyDate,
+      today,
+    ),
+    lastStudyDate: today,
   };
 }

@@ -1,8 +1,17 @@
 import { useEffect, useState } from 'react';
 import { getQuestionsByUnit } from './data/index';
+import { generateExamQuestions } from './engine/generator';
 import { recordMasteryAttempt, recordMistake } from './engine/mistakes';
-import { completeUnit, loadProgress, saveProgress } from './engine/storage';
+import {
+  clearActiveExam,
+  completeExam,
+  completeUnit,
+  loadProgress,
+  saveActiveExam,
+  saveProgress,
+} from './engine/storage';
 import type {
+  ActiveExamSession,
   FeedbackMode,
   GradeLevel,
   Unit,
@@ -14,13 +23,14 @@ import { Header } from './components/Header';
 import { MistakeReview } from './components/MistakeReview';
 import { ParentDashboard } from './components/ParentDashboard';
 
-type AppView = 'home' | 'exercise' | 'mistakes' | 'parent';
+type AppView = 'home' | 'exercise' | 'exam' | 'mistakes' | 'parent';
 
 export function App() {
   const [progress, setProgress] = useState<UserProgress>(() => loadProgress());
   const [selectedGrade, setSelectedGrade] = useState<GradeLevel>(1);
   const [activeView, setActiveView] = useState<AppView>('home');
   const [activeUnit, setActiveUnit] = useState<Unit | null>(null);
+  const [runningExam, setRunningExam] = useState<ActiveExamSession | null>(null);
 
   useEffect(() => {
     saveProgress(progress);
@@ -34,27 +44,59 @@ export function App() {
   };
 
   const handleStartUnit = (unit: Unit) => {
+    setRunningExam(null);
     setActiveUnit(unit);
     setActiveView('exercise');
   };
 
+  const handleStartExam = (grade: GradeLevel, count: 20 | 50 | 150) => {
+    const questions = generateExamQuestions(grade, count);
+    const exam: ActiveExamSession = {
+      grade,
+      title: `Thi Tổng Hợp Lớp ${grade} (${count} câu)`,
+      questions,
+      currentIndex: 0,
+      correctCount: 0,
+      missedQuestionIds: [],
+      updatedAt: new Date().toISOString(),
+    };
+    setProgress((prev) => saveActiveExam(prev, exam));
+    setActiveUnit(null);
+    setRunningExam(exam);
+    setActiveView('exam');
+  };
+
+  const handleResumeExam = (exam: ActiveExamSession) => {
+    setActiveUnit(null);
+    setRunningExam(exam);
+    setActiveView('exam');
+  };
+
+  const handleDiscardExam = (grade: GradeLevel) => {
+    setProgress((prev) => clearActiveExam(prev, grade));
+  };
+
   const handleExitExercise = () => {
     setActiveUnit(null);
+    setRunningExam(null);
     setActiveView('home');
   };
 
   const handleOpenHome = () => {
     setActiveUnit(null);
+    setRunningExam(null);
     setActiveView('home');
   };
 
   const handleOpenMistakes = () => {
     setActiveUnit(null);
+    setRunningExam(null);
     setActiveView('mistakes');
   };
 
   const handleOpenParent = () => {
     setActiveUnit(null);
+    setRunningExam(null);
     setActiveView('parent');
   };
 
@@ -77,8 +119,64 @@ export function App() {
           <GradeSelector
             selectedGrade={selectedGrade}
             unitProgress={progress.unitProgress}
+            activeExam={progress.activeExams?.[selectedGrade]}
             onSelectGrade={setSelectedGrade}
             onStartUnit={handleStartUnit}
+            onStartExam={handleStartExam}
+            onResumeExam={handleResumeExam}
+            onDiscardExam={handleDiscardExam}
+          />
+        )}
+
+        {activeView === 'exam' && runningExam && (
+          <ExerciseRunner
+            key={`${runningExam.grade}-${runningExam.updatedAt}`}
+            title={runningExam.title}
+            questions={runningExam.questions}
+            feedbackMode={progress.feedbackMode}
+            onChangeFeedbackMode={handleChangeFeedbackMode}
+            initialIndex={runningExam.currentIndex}
+            initialCorrectCount={runningExam.correctCount}
+            initialMissedQuestionIds={runningExam.missedQuestionIds}
+            exitLabel="Lưu & Thoát"
+            onProgressChange={({ currentIndex, correctCount, missedQuestionIds }) => {
+              setProgress((prev) => {
+                const current = prev.activeExams?.[runningExam.grade] ?? runningExam;
+                return saveActiveExam(prev, {
+                  ...current,
+                  currentIndex,
+                  correctCount,
+                  missedQuestionIds,
+                  updatedAt: new Date().toISOString(),
+                });
+              });
+            }}
+            onQuestionResult={(
+              questionId,
+              isCorrectWithoutExplanation,
+              lastWrongAnswer,
+            ) => {
+              if (!isCorrectWithoutExplanation) {
+                const snapshot = runningExam.questions.find(
+                  (q) => q.id === questionId,
+                );
+                setProgress((prev) => ({
+                  ...prev,
+                  mistakes: recordMistake(
+                    prev.mistakes,
+                    questionId,
+                    lastWrongAnswer ?? '',
+                    snapshot,
+                  ),
+                }));
+              }
+            }}
+            onComplete={({ correctCount, totalQuestions }) => {
+              setProgress((prev) =>
+                completeExam(prev, runningExam.grade, correctCount, totalQuestions),
+              );
+            }}
+            onExit={handleExitExercise}
           />
         )}
 

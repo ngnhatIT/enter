@@ -182,7 +182,7 @@ export function ParentDashboard({
   const mistakeEntries = getMistakeQuestionIds(progress.mistakes)
     .map((id) => {
       const record = progress.mistakes[id];
-      const question = getQuestionById(id);
+      const question = getQuestionById(id) ?? record?.questionSnapshot;
       if (!record || !question) return null;
       return { record, question };
     })

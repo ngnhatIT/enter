@@ -1,14 +1,16 @@
-import type { MistakeRecord } from '../types/curriculum';
+import type { MistakeRecord, Question } from '../types/curriculum';
 
 const MASTERY_STREAK_REQUIRED = 2;
 
 /**
  * Records a wrong answer for a question, resetting its mastery streak to 0.
+ * Optionally stores a question snapshot for procedurally generated questions.
  */
 export function recordMistake(
   mistakes: Record<string, MistakeRecord>,
   questionId: string,
   wrongAnswer: string,
+  questionSnapshot?: Question,
 ): Record<string, MistakeRecord> {
   const existing = mistakes[questionId];
   const now = new Date().toISOString();
@@ -21,6 +23,7 @@ export function recordMistake(
       lastWrongAnswer: wrongAnswer,
       correctStreak: 0,
       lastAttemptAt: now,
+      questionSnapshot: questionSnapshot ?? existing?.questionSnapshot,
     },
   };
 }

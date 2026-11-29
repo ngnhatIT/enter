@@ -14,6 +14,15 @@ export interface ExerciseRunnerProps {
   questions: Question[];
   feedbackMode: FeedbackMode;
   onChangeFeedbackMode: (mode: FeedbackMode) => void;
+  initialIndex?: number;
+  initialCorrectCount?: number;
+  initialMissedQuestionIds?: string[];
+  exitLabel?: string;
+  onProgressChange?: (state: {
+    currentIndex: number;
+    correctCount: number;
+    missedQuestionIds: string[];
+  }) => void;
   onQuestionResult?: (
     questionId: string,
     isCorrectWithoutExplanation: boolean,
@@ -36,12 +45,21 @@ export function ExerciseRunner({
   questions,
   feedbackMode,
   onChangeFeedbackMode,
+  initialIndex = 0,
+  initialCorrectCount = 0,
+  initialMissedQuestionIds = [],
+  exitLabel = 'Quay lại',
+  onProgressChange,
   onQuestionResult,
   onComplete,
   onExit,
 }: ExerciseRunnerProps) {
+  const safeInitialIndex = Math.min(
+    Math.max(0, initialIndex),
+    Math.max(0, questions.length - 1),
+  );
   const [runKey, setRunKey] = useState(0);
-  const [currentIndex, setCurrentIndex] = useState(0);
+  const [currentIndex, setCurrentIndex] = useState(safeInitialIndex);
   const [attemptNumber, setAttemptNumber] = useState(0);
   const [triedWrongValues, setTriedWrongValues] = useState<string[]>([]);
   const [selectedCorrectValue, setSelectedCorrectValue] = useState<
@@ -52,8 +70,10 @@ export function ExerciseRunner({
   );
   const [hadExplained, setHadExplained] = useState(false);
   const [lastWrongAnswer, setLastWrongAnswer] = useState('');
-  const [correctQuestionIds, setCorrectQuestionIds] = useState<string[]>([]);
-  const [missedQuestionIds, setMissedQuestionIds] = useState<string[]>([]);
+  const [correctCount, setCorrectCount] = useState(initialCorrectCount);
+  const [missedQuestionIds, setMissedQuestionIds] = useState<string[]>(
+    initialMissedQuestionIds,
+  );
   const [isCompleted, setIsCompleted] = useState(false);
 
   if (questions.length === 0) {
@@ -95,10 +115,16 @@ export function ExerciseRunner({
   const recordExplainedMistake = (questionId: string, wrongAnswer: string) => {
     if (hadExplained) return;
     setHadExplained(true);
-    setMissedQuestionIds((prev) =>
-      prev.includes(questionId) ? prev : [...prev, questionId],
-    );
+    const nextMissed = missedQuestionIds.includes(questionId)
+      ? missedQuestionIds
+      : [...missedQuestionIds, questionId];
+    setMissedQuestionIds(nextMissed);
     onQuestionResult?.(questionId, false, wrongAnswer);
+    onProgressChange?.({
+      currentIndex,
+      correctCount,
+      missedQuestionIds: nextMissed,
+    });
   };
 
   const handleSubmitAnswer = (answer: string) => {
@@ -134,12 +160,16 @@ export function ExerciseRunner({
     }
 
     setSelectedCorrectValue(answer);
+    const nextCorrectCount = !hadExplained ? correctCount + 1 : correctCount;
     if (!hadExplained) {
-      setCorrectQuestionIds((prev) =>
-        prev.includes(currentQuestion.id) ? prev : [...prev, currentQuestion.id],
-      );
+      setCorrectCount(nextCorrectCount);
     }
     onQuestionResult?.(currentQuestion.id, !hadExplained);
+    onProgressChange?.({
+      currentIndex,
+      correctCount: nextCorrectCount,
+      missedQuestionIds,
+    });
   };
 
   const handleRevealExplanation = () => {
@@ -159,14 +189,20 @@ export function ExerciseRunner({
 
   const handleContinue = () => {
     if (currentIndex < questions.length - 1) {
-      setCurrentIndex((prev) => prev + 1);
+      const nextIndex = currentIndex + 1;
+      setCurrentIndex(nextIndex);
       resetQuestionState();
+      onProgressChange?.({
+        currentIndex: nextIndex,
+        correctCount,
+        missedQuestionIds,
+      });
       return;
     }
 
     setIsCompleted(true);
     onComplete({
-      correctCount: correctQuestionIds.length,
+      correctCount,
       totalQuestions: questions.length,
       missedQuestionIds,
     });
@@ -175,7 +211,7 @@ export function ExerciseRunner({
   const handleRetry = () => {
     setRunKey((prev) => prev + 1);
     setCurrentIndex(0);
-    setCorrectQuestionIds([]);
+    setCorrectCount(0);
     setMissedQuestionIds([]);
     setIsCompleted(false);
     resetQuestionState();
@@ -236,7 +272,7 @@ export function ExerciseRunner({
             className="inline-flex items-center gap-1.5 rounded-2xl border-2 border-slate-200 bg-white px-3.5 py-2 text-sm font-extrabold text-slate-700 transition hover:bg-slate-50 active:scale-95 cursor-pointer"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            <span>Quay lại</span>
+            <span>{exitLabel}</span>
           </button>
 
           <h1 className="text-lg font-extrabold text-slate-800 sm:text-xl">
@@ -314,7 +350,7 @@ export function ExerciseRunner({
       {isCompleted && (
         <SummaryModal
           title={title}
-          correctCount={correctQuestionIds.length}
+          correctCount={correctCount}
           totalQuestions={questions.length}
           missedQuestions={missedQuestions}
           onRetry={handleRetry}
