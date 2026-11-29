@@ -161,56 +161,67 @@ export function OrderWordsQuestion({
         </div>
       </div>
 
-      {/* Word bank */}
-      <div
-        data-testid="word-bank"
-        className="flex flex-wrap items-center gap-2.5 rounded-2xl bg-slate-50 p-4"
-      >
-        {shuffledTiles.map((tile) => {
-          const isPlaced = selectedSet.has(tile.index);
-          if (isPlaced) {
-            return (
-              <span
-                key={tile.index}
-                aria-hidden="true"
-                className="inline-block min-w-14 rounded-xl border-2 border-dashed border-slate-200 bg-slate-100 px-4 py-2 text-lg font-bold text-transparent select-none"
-              >
-                {tile.word}
-              </span>
-            );
-          }
+      {/* Word bank & submit (hidden once answered/explained to keep feedback above the fold) */}
+      {!disabled && (
+        <>
+          <div
+            data-testid="word-bank"
+            className="flex flex-wrap items-center gap-2 rounded-2xl bg-slate-50 p-3.5"
+          >
+            {shuffledTiles.map((tile) => {
+              const isPlaced = selectedSet.has(tile.index);
+              if (isPlaced) {
+                return (
+                  <span
+                    key={tile.index}
+                    aria-hidden="true"
+                    className="inline-block min-w-14 rounded-xl border-2 border-dashed border-slate-200 bg-slate-100 px-4 py-2 text-lg font-bold text-transparent select-none"
+                  >
+                    {tile.word}
+                  </span>
+                );
+              }
 
-          return (
+              return (
+                <button
+                  key={tile.index}
+                  type="button"
+                  onClick={() => handleAddTile(tile.index)}
+                  className="rounded-xl border-2 border-slate-200 bg-white px-4 py-2 text-lg font-bold text-slate-800 shadow-sm transition hover:border-sky-400 hover:bg-sky-50 active:scale-95 cursor-pointer"
+                >
+                  {tile.word}
+                </button>
+              );
+            })}
+          </div>
+
+          {alreadyTriedWrong && (
+            <p className="text-sm font-semibold text-amber-700">
+              Em đã thử cách xếp này rồi, hãy đổi vị trí các từ nhé!
+            </p>
+          )}
+
+          {selectedTiles.length > 0 && selectedTiles.length < shuffledTiles.length && (
+            <p className="text-xs font-semibold text-slate-500">
+              Hãy chọn đủ {shuffledTiles.length} thẻ từ trước khi kiểm tra ({selectedTiles.length}/{shuffledTiles.length}).
+            </p>
+          )}
+
+          <div>
             <button
-              key={tile.index}
               type="button"
-              disabled={disabled}
-              onClick={() => handleAddTile(tile.index)}
-              className="rounded-xl border-2 border-slate-200 bg-white px-4 py-2 text-lg font-bold text-slate-800 shadow-sm transition hover:border-sky-400 hover:bg-sky-50 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+              disabled={
+                selectedTiles.length < shuffledTiles.length || alreadyTriedWrong
+              }
+              onClick={() => onSubmitAnswer(assembledSentence)}
+              className="inline-flex items-center gap-2 rounded-2xl bg-emerald-500 px-6 py-3 text-lg font-extrabold text-white shadow-sm transition hover:bg-emerald-600 active:scale-95 disabled:cursor-not-allowed disabled:bg-slate-300 cursor-pointer"
             >
-              {tile.word}
+              <Check className="h-5 w-5" aria-hidden="true" />
+              <span>Kiểm tra</span>
             </button>
-          );
-        })}
-      </div>
-
-      {alreadyTriedWrong && !disabled && (
-        <p className="text-sm font-semibold text-amber-700">
-          Em đã thử cách xếp này rồi, hãy đổi vị trí các từ nhé!
-        </p>
+          </div>
+        </>
       )}
-
-      <div>
-        <button
-          type="button"
-          disabled={disabled || selectedTiles.length === 0 || alreadyTriedWrong}
-          onClick={() => onSubmitAnswer(assembledSentence)}
-          className="inline-flex items-center gap-2 rounded-2xl bg-emerald-500 px-6 py-3 text-lg font-extrabold text-white shadow-sm transition hover:bg-emerald-600 active:scale-95 disabled:cursor-not-allowed disabled:bg-slate-300 cursor-pointer"
-        >
-          <Check className="h-5 w-5" aria-hidden="true" />
-          <span>Kiểm tra</span>
-        </button>
-      </div>
     </div>
   );
 }

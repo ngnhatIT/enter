@@ -28,33 +28,35 @@ export function Header({
   onOpenMistakes,
   onOpenParent,
 }: HeaderProps) {
+  const showModeToggle = activeView !== 'exercise' && activeView !== 'exam';
+
   return (
-    <header className="sticky top-0 z-30 border-b-2 border-amber-200 bg-white/95 backdrop-blur">
-      <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+    <header className="border-b-2 border-amber-200 bg-white">
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-3 py-2.5 sm:px-6">
         <button
           type="button"
           onClick={onOpenHome}
-          className="flex items-center gap-2.5 rounded-2xl px-2 py-1 text-left transition hover:bg-amber-50 active:scale-95 cursor-pointer"
+          className="flex items-center gap-2 rounded-2xl px-1.5 py-1 text-left transition hover:bg-amber-50 active:scale-95 cursor-pointer"
         >
           <span
-            className="flex h-11 w-11 items-center justify-center rounded-2xl bg-amber-100 text-2xl shadow-sm"
+            className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-100 text-xl shadow-sm sm:h-10 sm:w-10 sm:text-2xl"
             aria-hidden="true"
           >
             🦉
           </span>
           <div>
-            <span className="block text-lg font-extrabold tracking-tight text-amber-700 sm:text-xl">
+            <span className="block text-base font-extrabold tracking-tight text-amber-700 sm:text-lg">
               Bé Học Tiếng Anh
             </span>
-            <span className="block text-xs font-bold text-slate-500">
+            <span className="block text-[11px] font-bold text-slate-500">
               Tiểu học Lớp 1 – Lớp 5
             </span>
           </div>
         </button>
 
-        <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
           <div
-            className="inline-flex items-center gap-1.5 rounded-full border-2 border-amber-200 bg-amber-50 px-3 py-1 text-sm font-extrabold text-amber-700"
+            className="inline-flex min-h-[38px] items-center gap-1 rounded-full border-2 border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-extrabold text-amber-700 sm:text-sm"
             aria-label={`Tổng số sao: ${stars}`}
           >
             <Star className="h-4 w-4 fill-amber-400 text-amber-500" aria-hidden="true" />
@@ -62,50 +64,52 @@ export function Header({
           </div>
 
           <div
-            className="inline-flex items-center gap-1.5 rounded-full border-2 border-orange-200 bg-orange-50 px-3 py-1 text-sm font-extrabold text-orange-700"
+            className="inline-flex min-h-[38px] items-center gap-1 rounded-full border-2 border-orange-200 bg-orange-50 px-2.5 py-1 text-xs font-extrabold text-orange-700 sm:text-sm"
             aria-label={`Chuỗi ngày học: ${streakDays} ngày`}
           >
             <Flame className="h-4 w-4 fill-orange-400 text-orange-500" aria-hidden="true" />
             <span>{streakDays} ngày</span>
           </div>
 
-          <div
-            className="inline-flex rounded-2xl border-2 border-slate-200 bg-slate-100 p-0.5"
-            role="group"
-            aria-label="Chế độ phản hồi"
-          >
-            <button
-              type="button"
-              onClick={() => onChangeFeedbackMode('hint-first')}
-              aria-pressed={feedbackMode === 'hint-first'}
-              className={`inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-extrabold transition cursor-pointer ${
-                feedbackMode === 'hint-first'
-                  ? 'bg-sky-500 text-white shadow-sm'
-                  : 'text-slate-600 hover:text-slate-800'
-              }`}
+          {showModeToggle && (
+            <div
+              className="inline-flex rounded-2xl border-2 border-slate-200 bg-slate-100 p-0.5"
+              role="group"
+              aria-label="Chế độ phản hồi"
             >
-              <Lightbulb className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Tự suy nghĩ</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onChangeFeedbackMode('instant')}
-              aria-pressed={feedbackMode === 'instant'}
-              className={`inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-extrabold transition cursor-pointer ${
-                feedbackMode === 'instant'
-                  ? 'bg-amber-500 text-white shadow-sm'
-                  : 'text-slate-600 hover:text-slate-800'
-              }`}
-            >
-              <Zap className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Giải thích ngay</span>
-            </button>
-          </div>
+              <button
+                type="button"
+                onClick={() => onChangeFeedbackMode('hint-first')}
+                aria-pressed={feedbackMode === 'hint-first'}
+                className={`inline-flex min-h-[34px] items-center gap-1 rounded-xl px-2.5 py-1 text-xs font-extrabold transition cursor-pointer ${
+                  feedbackMode === 'hint-first'
+                    ? 'bg-amber-400 text-amber-950 shadow-sm'
+                    : 'text-slate-600 hover:text-slate-800'
+                }`}
+              >
+                <Lightbulb className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Tự suy nghĩ</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onChangeFeedbackMode('instant')}
+                aria-pressed={feedbackMode === 'instant'}
+                className={`inline-flex min-h-[34px] items-center gap-1 rounded-xl px-2.5 py-1 text-xs font-extrabold transition cursor-pointer ${
+                  feedbackMode === 'instant'
+                    ? 'bg-sky-500 text-white shadow-sm'
+                    : 'text-slate-600 hover:text-slate-800'
+                }`}
+              >
+                <Zap className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Giải thích ngay</span>
+              </button>
+            </div>
+          )}
 
           <button
             type="button"
             onClick={onOpenMistakes}
-            className={`inline-flex items-center gap-1.5 rounded-2xl border-2 px-3 py-1.5 text-xs font-extrabold transition active:scale-95 cursor-pointer sm:text-sm ${
+            className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-2xl border-2 px-3 py-1.5 text-xs font-extrabold transition active:scale-95 cursor-pointer sm:text-sm ${
               activeView === 'mistakes'
                 ? 'border-rose-400 bg-rose-500 text-white'
                 : 'border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100'
@@ -127,7 +131,7 @@ export function Header({
           <button
             type="button"
             onClick={onOpenParent}
-            className={`inline-flex items-center gap-1.5 rounded-2xl border-2 px-3 py-1.5 text-xs font-extrabold transition active:scale-95 cursor-pointer sm:text-sm ${
+            className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-2xl border-2 px-3 py-1.5 text-xs font-extrabold transition active:scale-95 cursor-pointer sm:text-sm ${
               activeView === 'parent'
                 ? 'border-indigo-400 bg-indigo-500 text-white'
                 : 'border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100'

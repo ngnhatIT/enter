@@ -57,7 +57,9 @@ export function FillBlankQuestion({
       <div className="flex flex-wrap gap-3">
         {question.choices.map((choice) => {
           const isTriedWrong = triedWrongValues.includes(choice.id);
-          const isSelectedCorrect = selectedCorrectValue === choice.id;
+          const isSelectedCorrect =
+            selectedCorrectValue === choice.id ||
+            (disabled && choice.id === question.correctChoiceId);
           const isChipDisabled = disabled || isTriedWrong;
 
           let chipClass =

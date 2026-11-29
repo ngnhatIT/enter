@@ -45,24 +45,26 @@ export function MultipleChoiceQuestion({
       </div>
 
       {(question.visual || showPromptEn) && (
-        <div className="flex flex-wrap items-center gap-4 rounded-2xl border-2 border-amber-100 bg-amber-50/70 p-4">
+        <div className="flex flex-wrap items-center justify-center gap-3 rounded-2xl border-2 border-amber-100 bg-amber-50/70 px-4 py-2.5">
           {question.visual && (
-            <span className="text-4xl sm:text-5xl" aria-hidden="true">
+            <span className="text-3xl sm:text-4xl" aria-hidden="true">
               {question.visual}
             </span>
           )}
           {showPromptEn && (
-            <p className="text-xl font-extrabold tracking-wide text-slate-800 sm:text-2xl">
+            <p className="text-lg font-extrabold tracking-wide text-slate-800 sm:text-xl">
               {question.promptEn}
             </p>
           )}
         </div>
       )}
 
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-2.5 sm:grid-cols-2">
         {question.options.map((option, index) => {
           const isTriedWrong = triedWrongValues.includes(option.id);
-          const isSelectedCorrect = selectedCorrectValue === option.id;
+          const isSelectedCorrect =
+            selectedCorrectValue === option.id ||
+            (disabled && option.id === question.correctOptionId);
           const isOptionDisabled = disabled || isTriedWrong;
 
           let cardClass =
@@ -81,7 +83,7 @@ export function MultipleChoiceQuestion({
                 type="button"
                 disabled={isOptionDisabled}
                 onClick={() => onSubmitAnswer(option.id)}
-                className={`flex flex-1 items-center gap-3 rounded-2xl border-2 p-4 text-left text-lg font-bold shadow-sm transition active:scale-[0.98] disabled:cursor-not-allowed ${cardClass}`}
+                className={`flex flex-1 items-center gap-3 rounded-2xl border-2 px-3.5 py-3 text-left text-base font-bold shadow-sm transition active:scale-[0.98] disabled:cursor-not-allowed sm:text-lg ${cardClass}`}
               >
                 <span
                   className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-base font-extrabold ${

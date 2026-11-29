@@ -367,6 +367,11 @@ export function ParentDashboard({
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-sm font-extrabold text-slate-800">
                     {question.promptVi}
+                    {question.type === 'listen-choose' && (
+                      <span className="ml-2 text-xs font-bold text-sky-700">
+                        (🔊 &ldquo;{question.audioText}&rdquo;)
+                      </span>
+                    )}
                   </p>
                   <span className="rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-extrabold text-rose-700">
                     Sai {record.wrongCount} lần

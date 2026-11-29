@@ -149,6 +149,11 @@ export function MistakeReview({
                     <p className="text-base font-extrabold text-slate-800 sm:text-lg">
                       {question.promptVi}
                     </p>
+                    {question.type === 'listen-choose' && (
+                      <p className="text-sm font-bold text-sky-700">
+                        🔊 Nội dung nghe: &ldquo;{question.audioText}&rdquo;
+                      </p>
+                    )}
                   </div>
 
                   <div className="flex flex-col items-end gap-1.5 text-xs font-extrabold">

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Lightbulb, Zap } from 'lucide-react';
 import { evaluateAttempt, type FeedbackResult } from '../engine/feedback';
 import { speakEnglish } from '../services/speech';
@@ -75,6 +75,16 @@ export function ExerciseRunner({
     initialMissedQuestionIds,
   );
   const [isCompleted, setIsCompleted] = useState(false);
+  const feedbackRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (feedbackResult) {
+      feedbackRef.current?.scrollIntoView?.({
+        behavior: 'smooth',
+        block: 'nearest',
+      });
+    }
+  }, [feedbackResult]);
 
   if (questions.length === 0) {
     return (
@@ -262,30 +272,30 @@ export function ExerciseRunner({
   };
 
   return (
-    <div className="mx-auto max-w-3xl space-y-5">
+    <div className="mx-auto max-w-3xl space-y-3">
       {/* Header */}
-      <div className="rounded-3xl border-2 border-amber-200 bg-white p-4 shadow-sm sm:p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="rounded-3xl border-2 border-amber-200 bg-white p-3.5 shadow-sm sm:p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <button
             type="button"
             onClick={onExit}
-            className="inline-flex items-center gap-1.5 rounded-2xl border-2 border-slate-200 bg-white px-3.5 py-2 text-sm font-extrabold text-slate-700 transition hover:bg-slate-50 active:scale-95 cursor-pointer"
+            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-2xl border-2 border-slate-200 bg-white px-3.5 py-1.5 text-sm font-extrabold text-slate-700 transition hover:bg-slate-50 active:scale-95 cursor-pointer"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             <span>{exitLabel}</span>
           </button>
 
-          <h1 className="text-lg font-extrabold text-slate-800 sm:text-xl">
+          <h1 className="text-base font-extrabold text-slate-800 sm:text-lg">
             {title}
           </h1>
 
-          <span className="rounded-full bg-sky-100 px-3.5 py-1 text-sm font-extrabold text-sky-800">
+          <span className="rounded-full bg-sky-100 px-3 py-1 text-xs font-extrabold text-sky-800 sm:text-sm">
             Câu {currentIndex + 1} / {questions.length}
           </span>
         </div>
 
         {/* Progress bar */}
-        <div className="mt-4 h-3 w-full overflow-hidden rounded-full bg-slate-100">
+        <div className="mt-2.5 h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
           <div
             className="h-full rounded-full bg-emerald-400 transition-all duration-300"
             style={{ width: `${progressPercent}%` }}
@@ -293,16 +303,16 @@ export function ExerciseRunner({
         </div>
 
         {/* Feedback mode toggle */}
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
           <span className="text-xs font-bold uppercase tracking-wide text-slate-500">
             Chế độ phản hồi:
           </span>
-          <div className="inline-flex rounded-2xl border-2 border-slate-200 bg-slate-50 p-1">
+          <div className="inline-flex rounded-2xl border-2 border-slate-200 bg-slate-50 p-0.5">
             <button
               type="button"
               aria-pressed={feedbackMode === 'hint-first'}
               onClick={() => onChangeFeedbackMode('hint-first')}
-              className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-extrabold transition cursor-pointer ${
+              className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-xl px-3 py-1 text-xs font-extrabold transition cursor-pointer ${
                 feedbackMode === 'hint-first'
                   ? 'bg-amber-400 text-amber-950 shadow-xs'
                   : 'text-slate-600 hover:text-slate-800'
@@ -315,7 +325,7 @@ export function ExerciseRunner({
               type="button"
               aria-pressed={feedbackMode === 'instant'}
               onClick={() => onChangeFeedbackMode('instant')}
-              className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-extrabold transition cursor-pointer ${
+              className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-xl px-3 py-1 text-xs font-extrabold transition cursor-pointer ${
                 feedbackMode === 'instant'
                   ? 'bg-sky-500 text-white shadow-xs'
                   : 'text-slate-600 hover:text-slate-800'
@@ -329,21 +339,23 @@ export function ExerciseRunner({
       </div>
 
       {/* Question Card */}
-      <div className="rounded-3xl border-2 border-sky-100 bg-white p-5 shadow-sm sm:p-7">
+      <div className="rounded-3xl border-2 border-sky-100 bg-white p-4 shadow-sm sm:p-5">
         {renderQuestion()}
       </div>
 
       {/* Feedback Card */}
       {feedbackResult && (
-        <FeedbackCard
-          result={feedbackResult}
-          onContinue={handleContinue}
-          onRevealExplanation={
-            feedbackResult.status === 'hint'
-              ? handleRevealExplanation
-              : undefined
-          }
-        />
+        <div ref={feedbackRef}>
+          <FeedbackCard
+            result={feedbackResult}
+            onContinue={handleContinue}
+            onRevealExplanation={
+              feedbackResult.status === 'hint'
+                ? handleRevealExplanation
+                : undefined
+            }
+          />
+        </div>
       )}
 
       {/* Summary Modal */}
